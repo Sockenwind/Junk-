@@ -4,10 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Die vergessenen Lande – 3D-Erkundung</title>
 <style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Georgia,serif;color:#f2e7c9}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;font-family:Georgia,serif;color:#f3e5c4}
 #game{position:fixed;inset:0}canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none}
-.panel{background:linear-gradient(135deg,rgba(18,25,24,.88),rgba(36,31,23,.78));border:1px solid rgba(220,190,126,.5);box-shadow:0 4px 18px #0008;padding:10px 13px;border-radius:4px;text-shadow:1px 2px 3px #000}
+.panel{background:linear-gradient(135deg,rgba(35,47,39,.91),rgba(66,48,34,.86));border:1px solid rgba(202,167,105,.72);box-shadow:0 3px 12px #1118;padding:10px 13px;border-radius:2px;text-shadow:1px 2px 3px #000}
 #title{position:absolute;top:12px;left:12px;font-size:18px;letter-spacing:1px}
 #objective{position:absolute;top:54px;left:12px;font:13px Arial,sans-serif;max-width:230px;line-height:1.4}
 #status{position:absolute;right:12px;top:12px;text-align:right;font:12px Arial,sans-serif;line-height:1.5}
@@ -34,26 +34,33 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;fon
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const isMobile=matchMedia('(pointer:coarse)').matches;\nconst scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0a4); scene.fog=new THREE.FogExp2(0x9eb0a4,.012);
+const isMobile=matchMedia('(pointer:coarse)').matches;\nconst scene=new THREE.Scene(); scene.background=new THREE.Color(0xb7b39a); scene.fog=new THREE.FogExp2(0xb7b39a,.0105);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'low-power'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.7)); renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdce6d5,0x514333,1.65));
-const sun=new THREE.DirectionalLight(0xffe2b2,2.1);sun.position.set(-45,75,35);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe9dfc2,0x514333,1.45));
+const sun=new THREE.DirectionalLight(0xffd69a,1.75);sun.position.set(-45,75,35);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const groundMat=mat(0x687653); const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+function paintedTexture(base,strokes,count=150){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);for(let i=0;i<count;i++){const col=strokes[i%strokes.length],x=Math.random()*256,y=Math.random()*256,w=8+Math.random()*48,h=2+Math.random()*9;g.globalAlpha=.10+Math.random()*.23;g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,Math.random()*Math.PI,0,Math.PI*2);g.fill();}g.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;return t;}
+const groundTex=paintedTexture('#77815a',['#a0a06a','#526b4c','#c0a36d','#53604a','#87906a'],230);groundTex.repeat.set(18,18);
+const barkTex=paintedTexture('#60442f',['#98704a','#3e3329','#b18455','#51402f'],100);
+const foliageTex=[paintedTexture('#425d3e',['#718052','#2f4936','#9b965d','#536d43'],150),paintedTexture('#536b45',['#87915a','#3c573b','#b0a36b','#607749'],150),paintedTexture('#65784c',['#a1a06a','#435d3e','#c1a06a','#718653'],150)];
+const stoneTex=paintedTexture('#8e8774',['#b7a88a','#655f54','#d0b98e','#777365'],140);
+const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTex,roughness:1}); const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
 const pos=ground.geometry.attributes.position;for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.045)*1.3+Math.cos(z*.052)*1.1+Math.sin((x+z)*.025)*1.5)}ground.geometry.computeVertexNormals();
 function path(points,radius,color){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],.02,p[1])));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,100,radius,8,false),mat(color));scene.add(mesh)}
 path([[-8,85],[-2,55],[8,30],[2,5],[16,-20],[27,-65]],2.2,0x9b8964);
 let seed=17;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const obstacles=[];
-function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.8,7),mat(0x57412b));trunk.position.y=1.9;trunk.castShadow=true;g.add(trunk);
- for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(2.2-i*.28,3.7,7),mat([0x344c35,0x405a3c,0x526644][i]));crown.position.y=3.5+i*1.25;crown.castShadow=true;g.add(crown)}
+const trunkMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});const crownMaterials=foliageTex.map(t=>new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:1}));
+function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.8,7),trunkMaterial);trunk.position.y=1.9;trunk.castShadow=true;g.add(trunk);
+ for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(2.35-i*.28,3.9,7),crownMaterials[i]);crown.position.y=3.5+i*1.25;crown.castShadow=true;g.add(crown)}
  scene.add(g);obstacles.push({x,z,r:1.15*s})}
 for(let i=0;i<(isMobile?95:175);i++){let x=(rand()-.5)*190,z=(rand()-.5)*190;if(Math.abs(x)<18&&z> -28&&z<35)continue;tree(x,z,.65+rand()*.75)}
-function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x77776b));m.position.set(x,s*.55,z);m.rotation.set(rand(),rand(),rand());m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:s*.85})}
+const stoneMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1,flatShading:true});
+function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),stoneMaterial);m.position.set(x,s*.55,z);m.rotation.set(rand(),rand(),rand());m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:s*.85})}
 for(let i=0;i<(isMobile?32:65);i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand()*1.8);
 for(let i=0;i<22;i++){let a=i/22*Math.PI*2,r=155+rand()*18,h=18+rand()*28;let m=new THREE.Mesh(new THREE.ConeGeometry(18+rand()*12,h,6),mat(i%2?0x68736b:0x7d887c));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=rand()*6;scene.add(m)}
-const stone=mat(0x8b8574),dark=mat(0x49483e),wood=mat(0x60452c);
+const stone=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1}),dark=mat(0x4d4b3d),wood=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});
 function block(x,y,z,sx,sy,sz,material=stone){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 for(let i=0;i<12;i++){let a=i/12*Math.PI*2;block(35+Math.cos(a)*5,3, -54+Math.sin(a)*5,1.4,6+rand()*2,1.5)}
 block(35,8,-54,8,1,8,dark);
