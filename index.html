@@ -34,7 +34,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const isMobile=matchMedia('(pointer:coarse)').matches;\nconst scene=new THREE.Scene(); scene.background=new THREE.Color(0xb7b39a); scene.fog=new THREE.FogExp2(0xb7b39a,.0105);
+const isMobile=matchMedia('(pointer:coarse)').matches;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xb7b39a); scene.fog=new THREE.FogExp2(0xb7b39a,.0105);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'low-power'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.7)); renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe9dfc2,0x514333,1.45));
