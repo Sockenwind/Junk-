@@ -193,7 +193,7 @@ const runeData=[
 ];
 const runes=[];
 for(const data of runeData){
- const group=new THREE.Group();group.position.set(data.x,0,data.z);
+ const group=new THREE.Group();group.position.set(data.x,groundY(data.x,data.z),data.z);
  const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.85,1.05,.55,8),stone);pedestal.position.y=.28;pedestal.castShadow=true;group.add(pedestal);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.57,.07,8,24),new THREE.MeshStandardMaterial({color:data.color,metalness:.35,roughness:.35,emissive:data.color,emissiveIntensity:.35}));ring.rotation.x=Math.PI/2;ring.position.y=.62;group.add(ring);
  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.48,0),new THREE.MeshStandardMaterial({color:data.color,metalness:.25,roughness:.2,emissive:data.color,emissiveIntensity:.7}));gem.position.y=1.35;gem.castShadow=true;group.add(gem);
@@ -234,7 +234,7 @@ let len=Math.hypot(f,s);if(len>1){f/=len;s/=len}let speed=(keys.ShiftLeft||keys.
 let dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(Math.cos(player.yaw)*f-Math.sin(player.yaw)*s)*speed*dt;
 let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Math.hypot(nx-o.x,nz-o.z)<o.r+0.65){blocked=true;break}if(!blocked){player.x=nx;player.z=nz}
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
-camera.position.set(player.x,1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+camera.position.set(player.x,groundY(player.x,player.z)+1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
 let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);for(const rune of runes){if(!rune.collected){rune.gem.rotation.y+=dt*.8;rune.gem.position.y=rune.baseY+Math.sin(clock.elapsedTime*2.1+rune.data.x)*.12}}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
