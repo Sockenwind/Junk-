@@ -36,6 +36,35 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const isMobile=matchMedia('(pointer:coarse)').matches;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xb7b39a); scene.fog=new THREE.FogExp2(0xb7b39a,.0105);
+// Gemalter Himmel: sanfter Farbverlauf, Abendsonne und weiche Wolken
+function makeSkyTexture(){
+ const cv=document.createElement('canvas');cv.width=16;cv.height=512;const g=cv.getContext('2d');
+ const grad=g.createLinearGradient(0,0,0,512);
+ grad.addColorStop(0,'#526b72');grad.addColorStop(.38,'#8e9b91');grad.addColorStop(.72,'#c7b99a');grad.addColorStop(1,'#e2c49a');
+ g.fillStyle=grad;g.fillRect(0,0,16,512);
+ return new THREE.CanvasTexture(cv);
+}
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(390,32,20),new THREE.MeshBasicMaterial({map:makeSkyTexture(),side:THREE.BackSide,depthWrite:false,fog:false}));
+skyDome.renderOrder=-1000;scene.add(skyDome);
+const sunGlowCanvas=document.createElement('canvas');sunGlowCanvas.width=sunGlowCanvas.height=128;
+const sg=sunGlowCanvas.getContext('2d'),sunGrad=sg.createRadialGradient(64,64,5,64,64,62);
+sunGrad.addColorStop(0,'rgba(255,235,184,1)');sunGrad.addColorStop(.28,'rgba(255,218,157,.75)');sunGrad.addColorStop(1,'rgba(255,202,140,0)');
+sg.fillStyle=sunGrad;sg.fillRect(0,0,128,128);
+const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunGlowCanvas),transparent:true,depthWrite:false,fog:false}));
+sunGlow.position.set(-95,63,-205);sunGlow.scale.set(48,48,1);scene.add(sunGlow);
+const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(7,48),new THREE.MeshBasicMaterial({color:0xf5d8a2,fog:false}));
+sunDisc.position.set(-95,63,-204);sunDisc.lookAt(0,0,0);scene.add(sunDisc);
+function makeCloudTexture(){
+ const cv=document.createElement('canvas');cv.width=256;cv.height=128;const g=cv.getContext('2d');
+ for(let i=0;i<34;i++){const x=24+Math.random()*208,y=28+Math.random()*68,r=12+Math.random()*32;
+ g.globalAlpha=.035+Math.random()*.045;g.fillStyle=i%3===0?'#fff0d6':'#f8f0df';g.beginPath();g.ellipse(x,y,r*1.35,r*.55,(Math.random()-.5)*.25,0,Math.PI*2);g.fill()}
+ g.globalAlpha=1;return new THREE.CanvasTexture(cv);
+}
+const cloudTexture=makeCloudTexture();
+for(let i=0;i<9;i++){
+ const cloud=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTexture,transparent:true,depthWrite:false,fog:false,opacity:.8}));
+ cloud.position.set(-150+i*38,43+(i%3)*13,-150-(i%4)*42);cloud.scale.set(48+(i%3)*18,19+(i%2)*8,1);scene.add(cloud);
+}
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'low-power'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.7)); renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe9dfc2,0x514333,1.45));
