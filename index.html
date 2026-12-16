@@ -75,19 +75,33 @@ const groundTex=paintedTexture('#77815a',['#a0a06a','#526b4c','#c0a36d','#53604a
 const barkTex=paintedTexture('#60442f',['#98704a','#3e3329','#b18455','#51402f'],100);
 const foliageTex=[paintedTexture('#425d3e',['#718052','#2f4936','#9b965d','#536d43'],150),paintedTexture('#536b45',['#87915a','#3c573b','#b0a36b','#607749'],150),paintedTexture('#65784c',['#a1a06a','#435d3e','#c1a06a','#718653'],150)];
 const stoneTex=paintedTexture('#8e8774',['#b7a88a','#655f54','#d0b98e','#777365'],140);
-const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTex,roughness:1}); const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
-const pos=ground.geometry.attributes.position;for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.045)*1.3+Math.cos(z*.052)*1.1+Math.sin((x+z)*.025)*1.5)}ground.geometry.computeVertexNormals();
-function path(points,radius,color){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],.02,p[1])));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,100,radius,8,false),mat(color));scene.add(mesh)}
+// Sanft modelliertes Gelände mit mehreren Hügelzügen und flachen Wegen
+function terrainHeight(x,z){
+ const rolling=Math.sin(x*.027+z*.011)*2.1+Math.cos(z*.031-x*.009)*1.65+Math.sin((x-z)*.018)*1.15;
+ const hill1=5.2*Math.exp(-(((x-72)/34)**2+((z-35)/48)**2));
+ const hill2=4.4*Math.exp(-(((x+78)/42)**2+((z+65)/38)**2));
+ const hill3=3.1*Math.exp(-(((x-5)/30)**2+((z-112)/26)**2));
+ const trail=Math.exp(-((x-(8+0.22*z))/5.8)**2);
+ return rolling+hill1+hill2+hill3-trail*1.35;
+}
+const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTex,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420,128,128),groundMat);
+ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+const pos=ground.geometry.attributes.position;
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i);pos.setZ(i,terrainHeight(x,z))}
+ground.geometry.computeVertexNormals();
+function groundY(x,z){return terrainHeight(x,z)-.15}
+function path(points,radius,color){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],groundY(p[0],p[1])+.025,p[1])));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,100,radius,8,false),mat(color));scene.add(mesh)}
 path([[-8,85],[-2,55],[8,30],[2,5],[16,-20],[27,-65]],2.2,0x9b8964);
 let seed=17;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const obstacles=[];
 const trunkMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});const crownMaterials=foliageTex.map(t=>new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:1}));
-function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.8,7),trunkMaterial);trunk.position.y=1.9;trunk.castShadow=true;g.add(trunk);
+function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.scale.setScalar(s);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.8,7),trunkMaterial);trunk.position.y=1.9;trunk.castShadow=true;g.add(trunk);
  for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(2.35-i*.28,3.9,7),crownMaterials[i]);crown.position.y=3.5+i*1.25;crown.castShadow=true;g.add(crown)}
  scene.add(g);obstacles.push({x,z,r:1.15*s})}
 for(let i=0;i<(isMobile?95:175);i++){let x=(rand()-.5)*190,z=(rand()-.5)*190;if(Math.abs(x)<18&&z> -28&&z<35)continue;tree(x,z,.65+rand()*.75)}
 const stoneMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1,flatShading:true});
-function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),stoneMaterial);m.position.set(x,s*.55,z);m.rotation.set(rand(),rand(),rand());m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:s*.85})}
+function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),stoneMaterial);m.position.set(x,groundY(x,z)+s*.55,z);m.rotation.set(rand(),rand(),rand());m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:s*.85})}
 for(let i=0;i<(isMobile?32:65);i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand()*1.8);
 for(let i=0;i<22;i++){let a=i/22*Math.PI*2,r=155+rand()*18,h=18+rand()*28;let m=new THREE.Mesh(new THREE.ConeGeometry(18+rand()*12,h,6),mat(i%2?0x68736b:0x7d887c));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=rand()*6;scene.add(m)}
 const stone=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1}),dark=mat(0x4d4b3d),wood=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});
