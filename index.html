@@ -467,41 +467,100 @@ function interact(){
  else if(Math.hypot(player.x-35,player.z+54)<11)say('Der alte Wachtturm steht still im Abendlicht.');
  else say('Hier gibt es nichts zu entdecken.');
 }
-// Gegner: Dämmerwolf – klar lesbare, vierbeinige Silhouette mit animierten Gelenken.
+// Gegner: Dämmerwolf – neu gestaltetes, organisches Fantasy-Kreaturenmodell.
 const enemy=new THREE.Group();
-const wolfFur=new THREE.MeshStandardMaterial({color:0x55584c,roughness:.96,flatShading:true});
-const wolfShadow=new THREE.MeshStandardMaterial({color:0x292d2a,roughness:1,flatShading:true});
-const wolfMuzzle=new THREE.MeshStandardMaterial({color:0x827b69,roughness:.95,flatShading:true});
-const wolfEye=new THREE.MeshStandardMaterial({color:0xf0ad48,emissive:0x9b4510,emissiveIntensity:1.15,roughness:.25});
-const wolfBone=new THREE.MeshStandardMaterial({color:0xc2b18b,roughness:.8});
-function wolfMesh(parent,geo,mat,pos,scale=[1,1,1]){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const wolfFur=new THREE.MeshStandardMaterial({color:0x55594e,roughness:.94,flatShading:false});
+const wolfFurLight=new THREE.MeshStandardMaterial({color:0x777765,roughness:.96,flatShading:false});
+const wolfFurDark=new THREE.MeshStandardMaterial({color:0x343a35,roughness:.98,flatShading:false});
+const wolfMuzzle=new THREE.MeshStandardMaterial({color:0x918574,roughness:.9});
+const wolfSkin=new THREE.MeshStandardMaterial({color:0x292d29,roughness:.96});
+const wolfEye=new THREE.MeshStandardMaterial({color:0xffbd55,emissive:0xc45a13,emissiveIntensity:1.35,roughness:.22});
+const wolfIris=new THREE.MeshStandardMaterial({color:0x241b12,roughness:.25});
+const wolfBone=new THREE.MeshStandardMaterial({color:0xd5c7a6,roughness:.72});
+function wolfMesh(parent,geo,material,pos,scale=[1,1,1]){
+ const m=new THREE.Mesh(geo,material);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function wolfFurTuft(parent,pos,dir,length,radius,material=wolfFurDark){
+ const tuft=new THREE.Mesh(new THREE.ConeGeometry(radius,length,5,1),material);
+ tuft.position.set(...pos);
+ tuft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...dir).normalize());
+ tuft.castShadow=true;parent.add(tuft);return tuft;
+}
+function wolfLimb(parent,a,b,radius,material){
+ const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),delta=bv.clone().sub(av);
+ const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,Math.max(.02,delta.length()-radius*2),4,8),material);
+ mesh.position.copy(av.add(bv).multiplyScalar(.5));
+ mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+ mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
 const wolfBody=new THREE.Group();enemy.add(wolfBody);
-const wolfTorso=wolfMesh(wolfBody,new THREE.CapsuleGeometry(.39,.92,5,9),wolfFur,[0,.98,0],[1,.9,1.42]);wolfTorso.rotation.x=Math.PI/2;
-wolfMesh(wolfBody,new THREE.SphereGeometry(.43,10,8),wolfFur,[0,1.13,-.56],[1,.92,1.05]);
-wolfMesh(wolfBody,new THREE.SphereGeometry(.34,9,7),wolfFur,[0,1.26,-.86],[.92,1,.9]);
-const wolfHead=new THREE.Group();wolfHead.position.set(0,1.38,-.88);wolfBody.add(wolfHead);
-wolfMesh(wolfHead,new THREE.SphereGeometry(.32,10,8),wolfFur,[0,0,0],[1,.92,1.05]);
-const muzzle=wolfMesh(wolfHead,new THREE.ConeGeometry(.205,.63,7),wolfMuzzle,[0,-.16,-.48],[.88,.75,1]);muzzle.rotation.x=-Math.PI/2; // long forward muzzle
-wolfMesh(wolfHead,new THREE.SphereGeometry(.115,8,6),wolfShadow,[0,-.12,-.77],[1,.72,.72]);
-const jaw=new THREE.Group();jaw.position.set(0,-.22,-.34);wolfHead.add(jaw);
-wolfMesh(jaw,new THREE.BoxGeometry(.30,.105,.43),wolfShadow,[0,-.12,-.28],[1,1,1]);
+// Tiefer, langgestreckter Brustkorb mit kräftiger Schulter und muskulösen Hinterläufen.
+wolfMesh(wolfBody,new THREE.SphereGeometry(1,20,14),wolfFur,[0,1.02,.02],[.48,.47,1.02]);
+wolfMesh(wolfBody,new THREE.SphereGeometry(1,18,12),wolfFurLight,[0,1.12,-.57],[.49,.53,.53]);
+wolfMesh(wolfBody,new THREE.SphereGeometry(1,18,12),wolfFur,[0,1.05,.57],[.48,.48,.53]);
+wolfMesh(wolfBody,new THREE.SphereGeometry(1,16,12),wolfFurDark,[0,.77,.04],[.36,.20,.82]);
+// Brustkrause: einzelne, nach unten und hinten fallende Fellspitzen statt glatter Kugelfläche.
+for(let side of [-1,1]){
+ for(let i=0;i<8;i++){
+  const z=-.86+i*.19;
+  wolfFurTuft(wolfBody,[side*(.29+Math.sin(i*.55)*.035),.91-(i%3)*.075,z],[side*.12,-.8,.42],.30+(i%3)*.045,.105,i%2?wolfFurDark:wolfFurLight);
+ }
+}
+// Rückenfell und kleine Schulterbüschel geben eine lesbare, wilde Silhouette.
+for(let i=0;i<13;i++){
+ const z=-.69+i*.115;
+ wolfFurTuft(wolfBody,[(rand()-.5)*.12,1.43+Math.sin(i*.4)*.035,z],[0,-.58,.82],.28+(i%4)*.035,.085,i%3===0?wolfFurLight:wolfFurDark);
+}
+const wolfHead=new THREE.Group();wolfHead.position.set(0,1.43,-.91);wolfBody.add(wolfHead);
+wolfMesh(wolfHead,new THREE.SphereGeometry(1,20,14),wolfFur,[0,.02,-.015],[.345,.33,.40]);
+// Wangen und Stirn bilden einen keilförmigen, wolfsartigen Kopf.
 for(const side of [-1,1]){
- const ear=wolfMesh(wolfHead,new THREE.ConeGeometry(.135,.43,6),wolfShadow,[side*.22,.35,.02],[.85,1,.8]);ear.rotation.z=-side*.25;
- wolfMesh(wolfHead,new THREE.SphereGeometry(.065,8,6),wolfEye,[side*.235,.055,-.245],[.8,.85,.55]);
- const brow=wolfMesh(wolfHead,new THREE.BoxGeometry(.18,.055,.12),wolfShadow,[side*.22,.14,-.24]);brow.rotation.z=-side*.2;
- const fang=wolfMesh(jaw,new THREE.ConeGeometry(.045,.17,6),wolfBone,[side*.105,-.015,-.42]);fang.rotation.x=Math.PI;
+ wolfMesh(wolfHead,new THREE.SphereGeometry(1,14,10),wolfFurLight,[side*.235,-.075,-.015],[.16,.205,.27]);
+ const ear=wolfMesh(wolfHead,new THREE.ConeGeometry(.145,.48,7),wolfFurDark,[side*.235,.345,.075],[.78,1,.62]);
+ ear.rotation.z=-side*.22;ear.rotation.x=-.13;
+ wolfMesh(wolfHead,new THREE.ConeGeometry(.085,.29,6),wolfMuzzle,[side*.235,.34,.085],[.72,1,.5]);
+ // Augenhöhle, bernsteinfarbene Iris, schwarze Pupille und schwere Braue.
+ wolfMesh(wolfHead,new THREE.SphereGeometry(.092,12,8),wolfSkin,[side*.255,.055,-.285],[1,.85,.58]);
+ wolfMesh(wolfHead,new THREE.SphereGeometry(.058,12,8),wolfEye,[side*.26,.055,-.325],[1,.92,.62]);
+ wolfMesh(wolfHead,new THREE.SphereGeometry(.022,8,6),wolfIris,[side*.26,.055,-.365],[.8,1,.65]);
+ const brow=wolfMesh(wolfHead,new THREE.CapsuleGeometry(.045,.17,3,7),wolfFurDark,[side*.245,.155,-.29]);
+ brow.rotation.z=-side*.24;brow.rotation.y=side*.16;
 }
-// Vier bewegliche Läufe, deutlich unter Schulter und Hüfte angesetzt.
+// Lange, keilförmige Schnauze mit schwarzer Nase und geöffnetem Kiefer.
+wolfMesh(wolfHead,new THREE.SphereGeometry(1,16,12),wolfMuzzle,[0,-.145,-.43],[.205,.155,.39]);
+wolfMesh(wolfHead,new THREE.SphereGeometry(1,12,8),wolfSkin,[0,-.095,-.755],[.12,.09,.105]);
+const jaw=new THREE.Group();jaw.position.set(0,-.205,-.34);wolfHead.add(jaw);
+wolfMesh(jaw,new THREE.SphereGeometry(1,14,8),wolfSkin,[0,-.075,-.235],[.165,.075,.34]);
+for(const side of [-1,1]){
+ const fang=wolfMesh(jaw,new THREE.ConeGeometry(.042,.16,7),wolfBone,[side*.105,.005,-.40]);
+ fang.rotation.x=Math.PI;
+ const upperFang=wolfMesh(wolfHead,new THREE.ConeGeometry(.032,.12,7),wolfBone,[side*.115,-.19,-.49]);
+ upperFang.rotation.x=0;
+}
+// Vier anatomisch getrennte Läufe mit Ober- und Unterschenkel, Gelenk und Krallen.
 const wolfLegs=[];
-for(const side of [-1,1])for(const z of [-.49,.53]){
- const pivot=new THREE.Group();pivot.position.set(side*.285,.78,z);wolfBody.add(pivot);
- wolfMesh(pivot,new THREE.CapsuleGeometry(.105,.43,4,7),wolfFur,[0,-.27,0],[1,1,1]);
- wolfMesh(pivot,new THREE.SphereGeometry(.145,8,6),wolfShadow,[0,-.52,-.035],[1,.55,1.28]);
- wolfLegs.push({pivot,phase:(z<0?0:Math.PI)+(side<0?Math.PI:0)});
+for(const side of [-1,1])for(const z of [-.57,.62]){
+ const front=z<0;
+ const hip=new THREE.Group();hip.position.set(side*(front?.32:.33),.83,z);wolfBody.add(hip);
+ const upperLen=front?.39:.43,lowerLen=front?.39:.36;
+ wolfLimb(hip,[0,-.02,0],[side*.015,-upperLen,front?.015:-.035],front?.125:.155,wolfFur);
+ const knee=new THREE.Group();knee.position.set(side*.015,-upperLen,front?.015:-.035);hip.add(knee);
+ wolfMesh(knee,new THREE.SphereGeometry(.125,10,8),wolfFurDark,[0,0,0],[1,1,1]);
+ wolfLimb(knee,[0,0,0],[0,-lowerLen,-.045],.085,wolfFurLight);
+ const paw=wolfMesh(knee,new THREE.SphereGeometry(1,12,8),wolfFurDark,[0,-lowerLen-.045,-.13],[.145,.095,.235]);
+ for(let claw=0;claw<3;claw++){
+  wolfMesh(knee,new THREE.ConeGeometry(.027,.105,5),wolfBone,[(claw-1)*.075,-lowerLen-.075,-.315],[.72,1,1]);
+ }
+ wolfLegs.push({pivot:hip,knee,phase:(front?0:Math.PI)+(side<0?Math.PI:0),front});
 }
-const wolfTail=new THREE.Group();wolfTail.position.set(0,1.12,.77);wolfBody.add(wolfTail);
-wolfMesh(wolfTail,new THREE.ConeGeometry(.16,.78,7),wolfFur,[0,-.02,.34],[1,1,1]);wolfTail.rotation.x=1.1;
-for(let n=0;n<3;n++){const tuft=wolfMesh(wolfBody,new THREE.ConeGeometry(.105,.32,5),wolfShadow,[0,1.45,.12+n*.22]);tuft.rotation.x=Math.PI/2}
+// Buschi­ger, segmentierter Schweif mit beweglicher Spitze.
+const wolfTail=new THREE.Group();wolfTail.position.set(0,1.16,.88);wolfBody.add(wolfTail);
+wolfLimb(wolfTail,[0,0,0],[0,.10,.38],.115,wolfFur);
+wolfLimb(wolfTail,[0,.10,.34],[0,.20,.72],.105,wolfFurDark);
+wolfFurTuft(wolfTail,[0,.20,.72],[0,.55,1],.38,.14,wolfFurLight);
+for(let i=0;i<5;i++){
+ wolfFurTuft(wolfBody,[(rand()-.5)*.22,1.22+rand()*.10,.90+rand()*.15],[0,.3,1],.23,.085,i%2?wolfFurDark:wolfFurLight);
+}
 const enemyStart={x:3,z:9};enemy.position.set(enemyStart.x,groundY(enemyStart.x,enemyStart.z),enemyStart.z);scene.add(enemy);
 let enemyHealth=4,enemyAlive=true,enemyState='stalk',enemyStateAt=0,enemyAttackAt=-10,enemyDamageDone=false,enemyHitResolved=true,enemyHitAt=-10,playerHealth=100;
 function updateHealth(){document.querySelector('#healthText').textContent=playerHealth;document.querySelector('#healthFill').style.width=playerHealth+'%'}
