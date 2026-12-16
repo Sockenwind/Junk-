@@ -1,1 +1,90 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Die vergessenen Lande</title></head><body><main id="app">Die Spiel-Datei wird vorbereitet.</main></body></html>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Die vergessenen Lande – 3D-Erkundung</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Georgia,serif;color:#f2e7c9}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:linear-gradient(135deg,rgba(18,25,24,.88),rgba(36,31,23,.78));border:1px solid rgba(220,190,126,.5);box-shadow:0 4px 18px #0008;padding:10px 13px;border-radius:4px;text-shadow:1px 2px 3px #000}
+#title{position:absolute;top:12px;left:12px;font-size:18px;letter-spacing:1px}
+#objective{position:absolute;top:54px;left:12px;font:13px Arial,sans-serif;max-width:230px;line-height:1.4}
+#status{position:absolute;right:12px;top:12px;text-align:right;font:12px Arial,sans-serif;line-height:1.5}
+#hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font:12px Arial,sans-serif;text-align:center;max-width:90%;white-space:normal}
+#message{position:absolute;top:25%;left:50%;transform:translateX(-50%);font-size:18px;text-align:center;max-width:80%;opacity:0;transition:opacity .4s}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:20px Arial;color:#f4dfaa;opacity:.8}
+#mobile{position:fixed;bottom:24px;left:20px;width:116px;height:116px;border-radius:50%;background:#ddd2aa22;border:1px solid #e8d7a866;display:none;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:38px;top:38px;width:40px;height:40px;border-radius:50%;background:#e8d7a888;border:1px solid #fff9}
+#look{position:fixed;right:0;bottom:0;width:48%;height:48%;pointer-events:auto;touch-action:none}
+#interact{position:fixed;right:22px;bottom:34px;width:62px;height:62px;border-radius:50%;border:1px solid #e8d7a8;background:#3a3326cc;color:#f7e9c5;font-size:12px;display:none;pointer-events:auto}
+@media(pointer:coarse){#mobile{display:block}#interact{display:block}#hint{bottom:155px;font-size:11px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="title" class="panel">DIE VERGESSENEN LANDE</div>
+ <div id="objective" class="panel">Erkundung I · Der alte Wachtturm<br>Finde den verfallenen Turm jenseits des Waldes.</div>
+ <div id="status" class="panel">TAG 03 · 08:42<br>REGION: DÄMMERWALD</div>
+ <div id="cross">+</div><div id="message" class="panel"></div>
+ <div id="hint" class="panel">WASD bewegen · Maus umsehen · Leertaste springen · E interagieren · Klicke ins Bild für Maussteuerung</div>
+</div>
+<div id="mobile"><div id="stick"></div></div><div id="look"></div><button id="interact">E<br>INTERAGIEREN</button>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0a4); scene.fog=new THREE.FogExp2(0x9eb0a4,.012);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce6d5,0x514333,1.65));
+const sun=new THREE.DirectionalLight(0xffe2b2,2.1);sun.position.set(-45,75,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const groundMat=mat(0x687653); const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+const pos=ground.geometry.attributes.position;for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.045)*1.3+Math.cos(z*.052)*1.1+Math.sin((x+z)*.025)*1.5)}ground.geometry.computeVertexNormals();
+function path(points,radius,color){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],.02,p[1])));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,100,radius,8,false),mat(color));scene.add(mesh)}
+path([[-8,85],[-2,55],[8,30],[2,5],[16,-20],[27,-65]],2.2,0x9b8964);
+let seed=17;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const obstacles=[];
+function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.8,7),mat(0x57412b));trunk.position.y=1.9;trunk.castShadow=true;g.add(trunk);
+ for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(2.2-i*.28,3.7,7),mat([0x344c35,0x405a3c,0x526644][i]));crown.position.y=3.5+i*1.25;crown.castShadow=true;g.add(crown)}
+ scene.add(g);obstacles.push({x,z,r:1.15*s})}
+for(let i=0;i<175;i++){let x=(rand()-.5)*190,z=(rand()-.5)*190;if(Math.abs(x)<18&&z> -28&&z<35)continue;tree(x,z,.65+rand()*.75)}
+function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x77776b));m.position.set(x,s*.55,z);m.rotation.set(rand(),rand(),rand());m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:s*.85})}
+for(let i=0;i<65;i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand()*1.8);
+for(let i=0;i<22;i++){let a=i/22*Math.PI*2,r=155+rand()*18,h=18+rand()*28;let m=new THREE.Mesh(new THREE.ConeGeometry(18+rand()*12,h,6),mat(i%2?0x68736b:0x7d887c));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=rand()*6;scene.add(m)}
+const stone=mat(0x8b8574),dark=mat(0x49483e),wood=mat(0x60452c);
+function block(x,y,z,sx,sy,sz,material=stone){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+for(let i=0;i<12;i++){let a=i/12*Math.PI*2;block(35+Math.cos(a)*5,3, -54+Math.sin(a)*5,1.4,6+rand()*2,1.5)}
+block(35,8,-54,8,1,8,dark);
+for(let i=0;i<4;i++){let a=i*Math.PI/2;block(35+Math.cos(a)*4.5,9,-54+Math.sin(a)*4.5,1.2,3,1.2)}
+block(26,1.5,-47,8,3,1);block(44,2,-47,5,4,1);block(35,4,-47,5,1,1);
+const banner=new THREE.Mesh(new THREE.PlaneGeometry(2.2,3.8),new THREE.MeshStandardMaterial({color:0x713b32,side:THREE.DoubleSide,roughness:1}));banner.position.set(35,6.2,-54);banner.rotation.y=.3;scene.add(banner);
+block(-22,1.7,13,9,3.4,8,wood);const roof=new THREE.Mesh(new THREE.ConeGeometry(7.5,4.5,4),mat(0x554638));roof.position.set(-22,5.5,13);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);block(-22,1.1,8.94,1.5,2.2,.15,dark);
+const well=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.5,12),stone);well.position.set(4,.6,9);well.castShadow=true;scene.add(well);const water=new THREE.Mesh(new THREE.CircleGeometry(1.9,16),mat(0x466b70));water.rotation.x=-Math.PI/2;water.position.set(4,1.37,9);scene.add(water);
+for(let i=0;i<28;i++){let x=(rand()-.5)*120,z=(rand()-.5)*120;if(Math.abs(x)<8&&Math.abs(z)<12)continue;let m=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,5),mat(i%3?0x718c83:0x8b7b9f,.35));m.position.set(x,.45,z);m.rotation.z=(rand()-.5)*.4;scene.add(m)}
+block(13,1.4,5,.25,2.8,.25,wood);block(14,2.3,5,2.8,.65,.25,wood);
+const signText=document.createElement('canvas');signText.width=256;signText.height=64;const ctx=signText.getContext('2d');ctx.fillStyle='#e6d3a7';ctx.font='bold 27px Georgia';ctx.fillText('WACHTTURM →',8,42);const tex=new THREE.CanvasTexture(signText);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.6),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));sign.position.set(14,2.3,4.84);scene.add(sign);
+const player={x:0,z:24,y:0,vy:0,yaw:0,pitch:0};camera.position.set(0,1.7,24);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
+let locked=false;renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-1.15,Math.min(1.15,player.pitch-e.movementY*.002))}});
+let joy={x:0,y:0},touchLook=null;const pad=document.querySelector('#mobile'),stick=document.querySelector('#stick'),look=document.querySelector('#look');
+pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);moveJoy(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)moveJoy(e)});pad.addEventListener('pointerup',()=>{joy={x:0,y:0};stick.style.transform='translate(0,0)'});
+function moveJoy(e){let r=pad.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.hypot(x,y),k=Math.min(1,48/(d||1));joy={x:x*k/48,y:y*k/48};stick.style.transform=`translate(${joy.x*38}px,${joy.y*38}px)`}
+look.addEventListener('pointerdown',e=>{touchLook={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(touchLook){let dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;player.yaw-=dx*.006;player.pitch=Math.max(-1.1,Math.min(1.1,player.pitch-dy*.005));touchLook={x:e.clientX,y:e.clientY}}});look.addEventListener('pointerup',()=>touchLook=null);
+document.querySelector('#interact').onclick=interact;
+let found=false;function say(t){let el=document.querySelector('#message');el.textContent=t;el.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>el.style.opacity=0,3600)}
+function interact(){let d=Math.hypot(player.x-35,player.z+54);if(d<11){if(!found){found=true;say('Du hast den alten Wachtturm entdeckt. Im Mauerwerk glimmt ein vergessenes Siegel.');document.querySelector('#objective').innerHTML='Erkundung I · Abgeschlossen<br>Der Wachtturm ist gefunden.'}else say('Das alte Siegel pulsiert schwach im Stein.')}else if(Math.hypot(player.x+22,player.z-13)<8)say('Eine verlassene Hütte. Auf dem Tisch liegt Staub, sonst nichts.');else if(Math.hypot(player.x-4,player.z-9)<6)say('Der Brunnen ist trocken. Am Grund liegt etwas Metallisches.');else say('Hier gibt es nichts zu entdecken.')}
+const clock=new THREE.Clock();
+function update(dt){let f=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joy.y;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
+let len=Math.hypot(f,s);if(len>1){f/=len;s/=len}let speed=(keys.ShiftLeft||keys.ShiftRight)?10:6;
+let dx=(-Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(-Math.cos(player.yaw)*f-Math.sin(player.yaw)*s)*speed*dt;
+let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Math.hypot(nx-o.x,nz-o.z)<o.r+0.65){blocked=true;break}if(!blocked){player.x=nx;player.z=nz}
+if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
+camera.position.set(player.x,1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
