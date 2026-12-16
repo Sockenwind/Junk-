@@ -25,7 +25,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 <div id="game"></div>
 <div id="hud">
  <div id="title" class="panel">DIE VERGESSENEN LANDE</div>
- <div id="objective" class="panel">Erkundung I · Der alte Wachtturm<br>Finde den verfallenen Turm jenseits des Waldes.</div>
+ <div id="objective" class="panel">Erkundung I · Das Siegel des Wachtturms<br>Finde die drei Runensteine. (0/3)</div>
  <div id="status" class="panel">TAG 03 · 08:42<br>REGION: DÄMMERWALD</div>
  <div id="cross">+</div><div id="message" class="panel"></div>
  <div id="hint" class="panel">WASD bewegen · Maus umsehen · Leertaste springen · E interagieren · Klicke ins Bild für Maussteuerung</div>
@@ -73,6 +73,20 @@ const well=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.5,12),stone);well
 for(let i=0;i<(isMobile?14:28);i++){let x=(rand()-.5)*120,z=(rand()-.5)*120;if(Math.abs(x)<8&&Math.abs(z)<12)continue;let m=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,5),mat(i%3?0x718c83:0x8b7b9f,.35));m.position.set(x,.45,z);m.rotation.z=(rand()-.5)*.4;scene.add(m)}
 block(13,1.4,5,.25,2.8,.25,wood);block(14,2.3,5,2.8,.65,.25,wood);
 const signText=document.createElement('canvas');signText.width=256;signText.height=64;const ctx=signText.getContext('2d');ctx.fillStyle='#e6d3a7';ctx.font='bold 27px Georgia';ctx.fillText('WACHTTURM →',8,42);const tex=new THREE.CanvasTexture(signText);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.6),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));sign.position.set(14,2.3,4.84);scene.add(sign);
+// Drei Runensteine für die erste Erkundungsquest
+const runeData=[
+ {x:-13,z:2,label:'Rune des Waldes',color:0x79a88b},
+ {x:18,z:-28,label:'Rune des Nebels',color:0x83a6bd},
+ {x:55,z:-22,label:'Rune der Glut',color:0xc58b62}
+];
+const runes=[];
+for(const data of runeData){
+ const group=new THREE.Group();group.position.set(data.x,0,data.z);
+ const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.85,1.05,.55,8),stone);pedestal.position.y=.28;pedestal.castShadow=true;group.add(pedestal);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.57,.07,8,24),new THREE.MeshStandardMaterial({color:data.color,metalness:.35,roughness:.35,emissive:data.color,emissiveIntensity:.35}));ring.rotation.x=Math.PI/2;ring.position.y=.62;group.add(ring);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.48,0),new THREE.MeshStandardMaterial({color:data.color,metalness:.25,roughness:.2,emissive:data.color,emissiveIntensity:.7}));gem.position.y=1.35;gem.castShadow=true;group.add(gem);
+ scene.add(group);runes.push({group,gem,data,collected:false,baseY:1.35});
+}
 const player={x:0,z:24,y:0,vy:0,yaw:0,pitch:0};camera.position.set(0,1.7,24);
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
 let locked=false;renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
@@ -82,8 +96,25 @@ pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);moveJo
 function moveJoy(e){let r=pad.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.hypot(x,y),k=Math.min(1,48/(d||1));joy={x:x*k/48,y:y*k/48};stick.style.transform=`translate(${joy.x*38}px,${joy.y*38}px)`}
 look.addEventListener('pointerdown',e=>{touchLook={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(touchLook){let dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;player.yaw-=dx*.006;player.pitch=Math.max(-1.1,Math.min(1.1,player.pitch-dy*.005));touchLook={x:e.clientX,y:e.clientY}}});look.addEventListener('pointerup',()=>touchLook=null);
 document.querySelector('#interact').onclick=interact;
-let found=false;function say(t){let el=document.querySelector('#message');el.textContent=t;el.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>el.style.opacity=0,3600)}
-function interact(){let d=Math.hypot(player.x-35,player.z+54);if(d<11){if(!found){found=true;say('Du hast den alten Wachtturm entdeckt. Im Mauerwerk glimmt ein vergessenes Siegel.');document.querySelector('#objective').innerHTML='Erkundung I · Abgeschlossen<br>Der Wachtturm ist gefunden.'}else say('Das alte Siegel pulsiert schwach im Stein.')}else if(Math.hypot(player.x+22,player.z-13)<8)say('Eine verlassene Hütte. Auf dem Tisch liegt Staub, sonst nichts.');else if(Math.hypot(player.x-4,player.z-9)<6)say('Der Brunnen ist trocken. Am Grund liegt etwas Metallisches.');else say('Hier gibt es nichts zu entdecken.')}
+let runesCollected=0,sealAwakened=false;
+function updateQuest(){const el=document.querySelector('#objective');
+ if(sealAwakened)el.innerHTML='Erkundung I · Abgeschlossen<br>Das Siegel des Wachtturms ist erwacht.';
+ else if(runesCollected===3)el.innerHTML='Erkundung I · Das Siegel des Wachtturms<br>Alle drei Runen gefunden. Kehre zum Wachtturm zurück.';
+ else el.innerHTML='Erkundung I · Das Siegel des Wachtturms<br>Finde die drei Runensteine. ('+runesCollected+'/3)';
+}
+function say(t){let el=document.querySelector('#message');el.textContent=t;el.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>el.style.opacity=0,3600)}
+function interact(){
+ let nearest=null,nearestD=Infinity;
+ for(const rune of runes){if(rune.collected)continue;const d=Math.hypot(player.x-rune.data.x,player.z-rune.data.z);if(d<nearestD){nearest=rune;nearestD=d}}
+ if(nearest&&nearestD<4.2){nearest.collected=true;runesCollected++;nearest.group.visible=false;say(nearest.data.label+' geborgen. ('+runesCollected+'/3)');updateQuest();return}
+ let d=Math.hypot(player.x-35,player.z+54);
+ if(d<11){if(runesCollected<3)say('Das Siegel ist verschlossen. Es fehlen noch '+(3-runesCollected)+' Runensteine.');
+ else if(!sealAwakened){sealAwakened=true;say('Die drei Runen leuchten auf. Das Siegel erwacht – ein uralter Weg öffnet sich!');updateQuest()}
+ else say('Das Siegel des Wachtturms strahlt in warmem Licht.')}
+ else if(Math.hypot(player.x+22,player.z-13)<8)say('Eine verlassene Hütte. Auf dem Tisch liegt Staub, sonst nichts.');
+ else if(Math.hypot(player.x-4,player.z-9)<6)say('Der Brunnen ist trocken. Am Grund liegt etwas Metallisches.');
+ else say('Hier gibt es nichts zu entdecken.')
+}
 const clock=new THREE.Clock();
 function update(dt){let f=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joy.y;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
 let len=Math.hypot(f,s);if(len>1){f/=len;s/=len}let speed=(keys.ShiftLeft||keys.ShiftRight)?10:6;
@@ -92,7 +123,7 @@ let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Ma
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
 camera.position.set(player.x,1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
-let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
+let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);for(const rune of runes){if(!rune.collected){rune.gem.rotation.y+=dt*.8;rune.gem.position.y=rune.baseY+Math.sin(clock.elapsedTime*2.1+rune.data.x)*.12}}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
