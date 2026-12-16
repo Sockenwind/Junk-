@@ -110,19 +110,49 @@ camera.add(sword);
 const swordGripPivot=new THREE.Group();
 swordGripPivot.position.set(0,-.235,0);
 sword.add(swordGripPivot);
+// Klinge: schlanke, beidseitig geschliffene Form mit klarer Spitze.
 const bladeShape=new THREE.Shape();
-bladeShape.moveTo(-.078,-.02);bladeShape.lineTo(-.066,.79);bladeShape.lineTo(0,1.16);bladeShape.lineTo(.066,.79);bladeShape.lineTo(.078,-.02);bladeShape.closePath();
-const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.03,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.009,bevelThickness:.01}),new THREE.MeshStandardMaterial({color:0xc4c9c0,metalness:.78,roughness:.27}));
-blade.position.z=-.018;blade.castShadow=true;swordGripPivot.add(blade);
-const fuller=new THREE.Mesh(new THREE.BoxGeometry(.009,.88,.0025),new THREE.MeshStandardMaterial({color:0x858d89,metalness:.62,roughness:.42}));
-fuller.position.set(0,(.50)+.235,.014);swordGripPivot.add(fuller);
-const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.075,.09),new THREE.MeshStandardMaterial({color:0x9b7542,metalness:.55,roughness:.42}));
-guard.position.set(0,(-.045)+.235,0);guard.rotation.z=-.08;swordGripPivot.add(guard);
-const grip=new THREE.Mesh(new THREE.CylinderGeometry(.047,.055,.34,8),new THREE.MeshStandardMaterial({color:0x493326,roughness:.85}));
-grip.position.set(0,(-.235)+.235,0);swordGripPivot.add(grip);
-for(let i=0;i<5;i++){const wrap=new THREE.Mesh(new THREE.TorusGeometry(.049,.009,5,8),new THREE.MeshStandardMaterial({color:0x9a7951,roughness:.8}));wrap.position.set(0,(-.12-i*.052)+.235,0);wrap.rotation.x=Math.PI/2;swordGripPivot.add(wrap)}
-const pommel=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshStandardMaterial({color:0xb38a4e,metalness:.55,roughness:.38}));
-pommel.position.set(0,(-.43)+.235,0);swordGripPivot.add(pommel);
+bladeShape.moveTo(-.068,-.02);
+bladeShape.lineTo(-.061,.91);
+bladeShape.lineTo(-.047,1.12);
+bladeShape.lineTo(0,1.27);
+bladeShape.lineTo(.047,1.12);
+bladeShape.lineTo(.061,.91);
+bladeShape.lineTo(.068,-.02);
+bladeShape.closePath();
+const bladeMat=new THREE.MeshStandardMaterial({color:0xcbd0c8,metalness:.82,roughness:.24});
+const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.04,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.012}),bladeMat);
+blade.position.z=-.02;blade.castShadow=true;swordGripPivot.add(blade);
+// Dezente, dunklere Hohlkehle liegt sichtbar AUF der vorderen Klingenseite.
+const fullerMat=new THREE.MeshStandardMaterial({color:0x687a7b,metalness:.72,roughness:.32});
+const fuller=new THREE.Mesh(new THREE.BoxGeometry(.012,.78,.004),fullerMat);
+fuller.position.set(0,.235+.62,.023);swordGripPivot.add(fuller);
+const fullerHighlight=new THREE.Mesh(new THREE.BoxGeometry(.004,.72,.002),new THREE.MeshStandardMaterial({color:0xd9ded5,metalness:.8,roughness:.25}));
+fullerHighlight.position.set(-.012,.235+.62,.0235);swordGripPivot.add(fullerHighlight);
+// Geschwungener, leicht nach vorn gezogener Parierbügel.
+const guardMat=new THREE.MeshStandardMaterial({color:0x9b7542,metalness:.68,roughness:.34});
+const guardShape=new THREE.Shape();
+guardShape.moveTo(-.205,.235+.225);guardShape.quadraticCurveTo(-.13,.235+.17,0,.235+.18);guardShape.quadraticCurveTo(.13,.235+.17,.205,.235+.225);
+guardShape.lineTo(.19,.235+.275);guardShape.quadraticCurveTo(0,.235+.235,-.19,.235+.275);guardShape.closePath();
+const guard=new THREE.Mesh(new THREE.ExtrudeGeometry(guardShape,{depth:.065,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.008}),guardMat);
+guard.position.z=-.032;swordGripPivot.add(guard);
+// Ledergriff mit Metallmanschetten und enger Wicklung.
+const gripMat=new THREE.MeshStandardMaterial({color:0x493326,roughness:.9});
+const grip=new THREE.Mesh(new THREE.CylinderGeometry(.046,.052,.34,10),gripMat);
+grip.position.set(0,.235,0);swordGripPivot.add(grip);
+const collarMat=new THREE.MeshStandardMaterial({color:0xb18a50,metalness:.72,roughness:.34});
+for(const y of [-.155,.155]){
+ const collar=new THREE.Mesh(new THREE.CylinderGeometry(.054,.054,.035,10),collarMat);
+ collar.position.set(0,.235+y,0);swordGripPivot.add(collar);
+}
+for(let i=0;i<6;i++){
+ const wrap=new THREE.Mesh(new THREE.TorusGeometry(.049,.006,5,10),new THREE.MeshStandardMaterial({color:i%2?0x806044:0x9a7951,roughness:.84}));
+ wrap.position.set(0,.235-.12-i*.045,0);wrap.rotation.x=Math.PI/2;swordGripPivot.add(wrap);
+}
+const pommel=new THREE.Mesh(new THREE.SphereGeometry(.071,10,8),new THREE.MeshStandardMaterial({color:0xb38a4e,metalness:.72,roughness:.3}));
+pommel.scale.set(1,1.12,.92);pommel.position.set(0,.235-.235,0);swordGripPivot.add(pommel);
+const pommelCap=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),new THREE.MeshStandardMaterial({color:0xd0b477,metalness:.78,roughness:.26}));
+pommelCap.position.set(0,.235-.235,.064);swordGripPivot.add(pommelCap);
 let swordSwingAt=-10;
 const swordRest={x:.72,y:-.65,z:-.92,rx:.12,ry:-.28,rz:-.18};
 const swordAttack=[
