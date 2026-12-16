@@ -150,6 +150,29 @@ for(let i=0;i<(isMobile?32:65);i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand(
 for(let i=0;i<22;i++){let a=i/22*Math.PI*2,r=155+rand()*18,h=18+rand()*28;let m=new THREE.Mesh(new THREE.ConeGeometry(18+rand()*12,h,6),mat(i%2?0x68736b:0x7d887c));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=rand()*6;scene.add(m)}
 const stone=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1}),dark=mat(0x4d4b3d),wood=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});
 function block(x,y,z,sx,sy,sz,material=stone){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+// Charaktervolle Felsgruppen und herabgestürzte Mauerreste
+function cliffCluster(x,z,scale=1){
+ const group=new THREE.Group();group.position.set(x,groundY(x,z),z);
+ for(let i=0;i<4;i++){
+  const size=scale*(.9+rand()*.9);
+  const boulder=new THREE.Mesh(new THREE.DodecahedronGeometry(size,1),stoneMaterial);
+  boulder.position.set((rand()-.5)*scale*2,size*.48,(rand()-.5)*scale*2);
+  boulder.rotation.set(rand()*.7,rand()*Math.PI,rand()*.5);
+  boulder.scale.set(1+rand()*.45,.65+rand()*.5,.8+rand()*.35);
+  boulder.castShadow=true;boulder.receiveShadow=true;group.add(boulder);
+ }
+ scene.add(group);
+}
+for(let i=0;i<12;i++){
+ const a=i/12*Math.PI*2,r=72+rand()*22;
+ cliffCluster(Math.cos(a)*r,Math.sin(a)*r,2.4+rand()*2.2);
+}
+for(let i=0;i<13;i++){
+ const x=35+(rand()-.5)*19,z=-54+(rand()-.5)*18;
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(1.2+rand()*1.8,.35+rand()*.35,.8+rand()*1.5),stoneMaterial);
+ slab.position.set(x,groundY(x,z)+.28,z);slab.rotation.set((rand()-.5)*.25,rand()*Math.PI,(rand()-.5)*.2);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
+}
+
 for(let i=0;i<12;i++){let a=i/12*Math.PI*2;block(35+Math.cos(a)*5,3, -54+Math.sin(a)*5,1.4,6+rand()*2,1.5)}
 block(35,8,-54,8,1,8,dark);
 for(let i=0;i<4;i++){let a=i*Math.PI/2;block(35+Math.cos(a)*4.5,9,-54+Math.sin(a)*4.5,1.2,3,1.2)}
