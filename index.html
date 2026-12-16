@@ -126,14 +126,17 @@ pommel.position.set(0,(-.43)+.235,0);swordGripPivot.add(pommel);
 let swordSwingAt=-10;
 const swordRest={x:.72,y:-.65,z:-.92,rx:.12,ry:-.28,rz:-.18};
 const swordAttack=[
- {t:0,x:.72,y:-.65,z:-.92,rx:.12,ry:-.28,rz:-.18},
- {t:.17,x:.72,y:-.65,z:-.92,rx:-.48,ry:-1.02,rz:-.82},
- {t:.36,x:.72,y:-.65,z:-.92,rx:.58,ry:.72,rz:1.82},
- {t:.54,x:.72,y:-.65,z:-.92,rx:.42,ry:.52,rz:1.38},
- {t:.76,x:.72,y:-.65,z:-.92,rx:.20,ry:-.05,rz:.36},
- {t:1,x:.72,y:-.65,z:-.92,rx:.12,ry:-.28,rz:-.18}
+ {t:0,rx:.12,ry:-.28,rz:-.18},
+ // Weites Ausholen: Klinge zieht nach rechts oben und leicht zurück.
+ {t:.22,rx:.72,ry:-.82,rz:-1.02},
+ // Kräftiger Vorwärtshieb: Klinge schneidet diagonal durch die Bildmitte.
+ {t:.48,rx:-1.18,ry:.22,rz:.92},
+ // Schwung auslaufen lassen, Klinge bleibt kurz vorne.
+ {t:.68,rx:-.82,ry:.38,rz:.62},
+ // Zurück in die Bereitschaft.
+ {t:1,rx:.12,ry:-.28,rz:-.18}
 ];
-function swingSword(){if(clock.elapsedTime-swordSwingAt<.78)return;swordSwingAt=clock.elapsedTime}
+function swingSword(){if(clock.elapsedTime-swordSwingAt<.88)return;swordSwingAt=clock.elapsedTime}
 
 scene.add(new THREE.HemisphereLight(0xe9dfc2,0x514333,1.45));
 const sun=new THREE.DirectionalLight(0xffd69a,1.75);sun.position.set(-45,75,35);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;sun.shadow.radius=5;sun.shadow.bias=-0.00018;scene.add(sun);
@@ -418,7 +421,7 @@ let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Ma
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
 camera.position.set(player.x,groundY(player.x,player.z)+1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
-let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);const swingProgress=(clock.elapsedTime-swordSwingAt)/.78;if(swingProgress>=0&&swingProgress<1){let a=swordAttack[0],b=swordAttack[1];for(let k=1;k<swordAttack.length;k++){if(swingProgress<=swordAttack[k].t){a=swordAttack[k-1];b=swordAttack[k];break}}const raw=Math.max(0,Math.min(1,(swingProgress-a.t)/(b.t-a.t)));const eased=(a.t===.17&&b.t===.36)?1-Math.pow(1-raw,3):raw*raw*(3-2*raw);const v=k=>a[k]+(b[k]-a[k])*eased;const rx=v('rx'),ry=v('ry'),rz=v('rz');const grip=new THREE.Vector3(0,-.235,0).applyEuler(new THREE.Euler(rx,ry,rz));sword.position.set(swordRest.x-grip.x,swordRest.y-grip.y,swordRest.z-grip.z);sword.rotation.set(rx,ry,rz)}else{sword.position.set(swordRest.x,swordRest.y,swordRest.z);sword.rotation.set(swordRest.rx,swordRest.ry,swordRest.rz)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
+let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);const swingProgress=(clock.elapsedTime-swordSwingAt)/.88;if(swingProgress>=0&&swingProgress<1){let a=swordAttack[0],b=swordAttack[1];for(let k=1;k<swordAttack.length;k++){if(swingProgress<=swordAttack[k].t){a=swordAttack[k-1];b=swordAttack[k];break}}const raw=Math.max(0,Math.min(1,(swingProgress-a.t)/(b.t-a.t)));const eased=(a.t===.22&&b.t===.48)?1-Math.pow(1-raw,3):raw*raw*(3-2*raw);const v=k=>a[k]+(b[k]-a[k])*eased;const rx=v('rx'),ry=v('ry'),rz=v('rz');const grip=new THREE.Vector3(0,-.235,0).applyEuler(new THREE.Euler(rx,ry,rz));sword.position.set(swordRest.x-grip.x,swordRest.y-grip.y,swordRest.z-grip.z);sword.rotation.set(rx,ry,rz)}else{sword.position.set(swordRest.x,swordRest.y,swordRest.z);sword.rotation.set(swordRest.rx,swordRest.ry,swordRest.rz)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
