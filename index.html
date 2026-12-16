@@ -68,6 +68,38 @@ const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
 scene.add(camera); // Kamera und angehängtes Schwert werden mitgerendert.
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'low-power'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.7)); renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
 const sword=new THREE.Group();
+const armLeather=new THREE.MeshStandardMaterial({color:0x59402d,roughness:.92});
+const armLeatherLight=new THREE.MeshStandardMaterial({color:0x806044,roughness:.88});
+const armCloth=new THREE.MeshStandardMaterial({color:0x4c5540,roughness:1});
+const armMetal=new THREE.MeshStandardMaterial({color:0x887b60,metalness:.28,roughness:.72});
+function armSegment(a,b,r1,r2,material){
+ const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),dir=end.clone().sub(start);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,dir.length(),9),material);
+ mesh.position.copy(start.add(end).multiplyScalar(.5));
+ mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+ mesh.castShadow=true;sword.add(mesh);return mesh;
+}
+// Unterarm kommt sichtbar aus der rechten unteren Bildecke und endet am Griff.
+armSegment([.43,-.79,.16],[.015,-.27,.075],.115,.17,armCloth);
+armSegment([.16,-.48,.105],[.015,-.27,.075],.105,.125,armLeather);
+const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.132,.145,.105,9),armLeatherLight);
+cuff.position.set(.105,-.405,.105);cuff.rotation.z=.62;sword.add(cuff);
+const bracer=new THREE.Mesh(new THREE.BoxGeometry(.19,.31,.075),armLeather);
+bracer.position.set(.22,-.59,.105);bracer.rotation.z=.62;sword.add(bracer);
+const bracerRidge=new THREE.Mesh(new THREE.BoxGeometry(.205,.035,.085),armMetal);
+bracerRidge.position.set(.22,-.59,.06);bracerRidge.rotation.z=.62;sword.add(bracerRidge);
+// Handfläche liegt hinter dem Griff; Finger greifen von vorne um das Leder.
+const palm=new THREE.Mesh(new THREE.BoxGeometry(.145,.205,.105),armLeather);
+palm.position.set(0,-.235,.075);sword.add(palm);
+const knuckleMat=armLeatherLight;
+for(let f=0;f<4;f++){
+ const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.024,.075,3,6),knuckleMat);
+ finger.rotation.z=Math.PI/2;finger.position.set(0,-.155-f*.052,-.015);sword.add(finger);
+}
+const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.027,.095,3,6),knuckleMat);
+thumb.position.set(.078,-.19,.005);thumb.rotation.z=-.72;sword.add(thumb);
+const swordSleeveSeam=new THREE.Mesh(new THREE.TorusGeometry(.125,.012,5,9),armLeatherLight);
+swordSleeveSeam.position.set(.105,-.405,.105);swordSleeveSeam.rotation.set(Math.PI/2,0,.62);sword.add(swordSleeveSeam);
 sword.position.set(.48,-.43,-.92);
 sword.rotation.set(.12,-.28,-.18);
 camera.add(sword);
