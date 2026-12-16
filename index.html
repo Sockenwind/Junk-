@@ -118,23 +118,58 @@ path([[-8,85],[-2,55],[8,30],[2,5],[16,-20],[27,-65]],2.2,0x9b8964);
 let seed=17;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const obstacles=[];
 const trunkMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});const crownMaterials=foliageTex.map(t=>new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:1}));
+const branchGeometry=new THREE.CylinderGeometry(.055,.13,1,5);
 function tree(x,z,s=1){
- let g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.scale.setScalar(s);
- const variant=Math.floor(rand()*4),height=3.2+rand()*1.5,lean=(rand()-.5)*.28;
- let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.38,height,6),trunkMaterial);
+ const g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.scale.setScalar(s);
+ const variant=Math.floor(rand()*4),height=3.5+rand()*1.7,lean=(rand()-.5)*.32;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.42,height,7),trunkMaterial);
  trunk.position.set(lean,height/2,0);trunk.rotation.z=-lean*.12;trunk.castShadow=true;g.add(trunk);
- if(variant===0){
-  for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(2.55-i*.38,3.6+rand()*.45,6),crownMaterials[(i+variant)%3]);crown.position.set(lean*.5,2.9+i*1.12,0);crown.rotation.y=rand()*Math.PI;crown.castShadow=true;g.add(crown)}
- }else if(variant===1){
-  for(let i=0;i<5;i++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45+rand()*.45,1),crownMaterials[Math.floor(rand()*3)]);crown.position.set((rand()-.5)*1.5,2.5+rand()*2.5,(rand()-.5)*1.5);crown.scale.y=.8+rand()*.5;crown.castShadow=true;g.add(crown)}
- }else if(variant===2){
-  for(let i=0;i<4;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(1.7+rand()*.35,4.2,5),crownMaterials[(i+1)%3]);crown.position.set((rand()-.5)*.8,3+i*.55,(rand()-.5)*.8);crown.rotation.z=(rand()-.5)*.12;crown.castShadow=true;g.add(crown)}
- }else{
-  for(let i=0;i<7;i++){let crown=new THREE.Mesh(new THREE.DodecahedronGeometry(1.05+rand()*.5,0),crownMaterials[Math.floor(rand()*3)]);crown.position.set((rand()-.5)*2.5,2.3+rand()*2.8,(rand()-.5)*2.3);crown.scale.y=.7+rand()*.5;crown.castShadow=true;g.add(crown)}
+ // Alte, unregelmäßige Stämme erhalten sichtbare Seitenäste statt glatter Kegel.
+ if(variant===1||variant===3){
+  for(let b=0;b<3;b++){
+   const angle=b*2.094+rand()*.45,level=1.45+b*.72,length=1.25+rand()*.55;
+   const limb=new THREE.Mesh(branchGeometry,trunkMaterial);
+   limb.position.set(Math.cos(angle)*length*.34,level,Math.sin(angle)*length*.34);
+   limb.scale.set(1,length,1);limb.rotation.z=-Math.cos(angle)*.92;limb.rotation.x=Math.sin(angle)*.92;
+   limb.castShadow=true;g.add(limb);
+  }
  }
- // Kleine, sichtbare Wurzelansätze geben dem Stamm mehr organische Form
- for(let i=0;i<3;i++){let root=new THREE.Mesh(new THREE.ConeGeometry(.19,.85,5),trunkMaterial);root.position.set(Math.cos(i*2.1)*.34,.32,Math.sin(i*2.1)*.34);root.rotation.z=Math.cos(i*2.1)*.55;root.rotation.x=Math.sin(i*2.1)*.45;g.add(root)}
- scene.add(g);obstacles.push({x,z,r:1.25*s})
+ if(variant===0){
+  // Gestaffelte, leicht versetzte Tannenschichten
+  for(let i=0;i<4;i++){
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(2.45-i*.34,3.15+rand()*.55,7),crownMaterials[(i+variant)%3]);
+   crown.position.set(lean*.5,2.55+i*.92,0);crown.rotation.y=rand()*Math.PI;crown.castShadow=true;g.add(crown);
+  }
+ }else if(variant===1){
+  // Breite Laubkrone aus überlappenden, unterschiedlich gefärbten Büscheln
+  for(let i=0;i<7;i++){
+   const angle=i/7*Math.PI*2,radius=.75+rand()*.48;
+   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.22+rand()*.42,1),crownMaterials[Math.floor(rand()*3)]);
+   crown.position.set(Math.cos(angle)*radius,3.35+rand()*1.45,Math.sin(angle)*radius);
+   crown.scale.set(1.05,.82+rand()*.48,.98);crown.rotation.set(rand()*.35,rand()*Math.PI,rand()*.3);crown.castShadow=true;g.add(crown);
+  }
+ }else if(variant===2){
+  // Schlanke, gestaffelte Fichtenform
+  for(let i=0;i<5;i++){
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(1.85-i*.19,3.8,6),crownMaterials[(i+1)%3]);
+   crown.position.set((rand()-.5)*.48,2.65+i*.62,(rand()-.5)*.48);crown.rotation.z=(rand()-.5)*.1;crown.castShadow=true;g.add(crown);
+  }
+ }else{
+  // Alte breitkronige Bäume mit asymmetrischen Blattpolstern
+  for(let i=0;i<8;i++){
+   const angle=i/8*Math.PI*2,radius=.85+rand()*.75;
+   const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(1.05+rand()*.42,0),crownMaterials[Math.floor(rand()*3)]);
+   crown.position.set(Math.cos(angle)*radius,3.05+rand()*1.85,Math.sin(angle)*radius);
+   crown.scale.set(1.15,.72+rand()*.45,.95);crown.rotation.set(rand()*.4,rand()*Math.PI,rand()*.3);crown.castShadow=true;g.add(crown);
+  }
+ }
+ // Vier kräftige Wurzelarme laufen sichtbar in den Waldboden.
+ for(let i=0;i<4;i++){
+  const a=i*Math.PI*.5+.25,root=new THREE.Mesh(new THREE.ConeGeometry(.22,.95,5),trunkMaterial);
+  root.position.set(Math.cos(a)*.39,.28,Math.sin(a)*.39);
+  root.rotation.z=-Math.cos(a)*.62;root.rotation.x=Math.sin(a)*.62;root.castShadow=true;g.add(root);
+ }
+ scene.add(g);obstacles.push({x,z,r:1.3*s});
 }
 for(let i=0;i<(isMobile?95:175);i++){let x=(rand()-.5)*190,z=(rand()-.5)*190;if(Math.abs(x)<18&&z> -28&&z<35)continue;tree(x,z,.65+rand()*.75)}
 // Bodennahes Unterholz: instanzierte Grasbüschel und kleine Blüten
