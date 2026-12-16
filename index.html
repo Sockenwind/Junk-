@@ -467,47 +467,77 @@ function interact(){
  else if(Math.hypot(player.x-35,player.z+54)<11)say('Der alte Wachtturm steht still im Abendlicht.');
  else say('Hier gibt es nichts zu entdecken.');
 }
-// Gegner: Dämmerwolf – ein verwildertes, von Dämmermagie gezeichnetes Raubtier.
+// Gegner: Dämmerwolf – klar lesbare, vierbeinige Silhouette mit animierten Gelenken.
 const enemy=new THREE.Group();
-const wolfFur=new THREE.MeshStandardMaterial({color:0x45483d,roughness:1,flatShading:true});
-const wolfDark=new THREE.MeshStandardMaterial({color:0x292d29,roughness:.95,flatShading:true});
-const wolfBone=new THREE.MeshStandardMaterial({color:0xb5a17c,roughness:.8});
-const wolfEye=new THREE.MeshStandardMaterial({color:0xe49a48,emissive:0x9b3e12,emissiveIntensity:1.4,roughness:.3});
-function wolfPart(geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;enemy.add(m);return m}
-const wolfBody=wolfPart(new THREE.CapsuleGeometry(.43,.88,4,8),wolfFur,0,.98,0,1,.9,1.35);wolfBody.rotation.x=Math.PI/2;
-wolfPart(new THREE.SphereGeometry(.39,9,7),wolfFur,0,1.18,-.82,1,.92,1.08);
-wolfPart(new THREE.SphereGeometry(.23,8,6),wolfDark,0,1.06,-1.12,1,.7,.8);
+const wolfFur=new THREE.MeshStandardMaterial({color:0x55584c,roughness:.96,flatShading:true});
+const wolfShadow=new THREE.MeshStandardMaterial({color:0x292d2a,roughness:1,flatShading:true});
+const wolfMuzzle=new THREE.MeshStandardMaterial({color:0x827b69,roughness:.95,flatShading:true});
+const wolfEye=new THREE.MeshStandardMaterial({color:0xf0ad48,emissive:0x9b4510,emissiveIntensity:1.15,roughness:.25});
+const wolfBone=new THREE.MeshStandardMaterial({color:0xc2b18b,roughness:.8});
+function wolfMesh(parent,geo,mat,pos,scale=[1,1,1]){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const wolfBody=new THREE.Group();enemy.add(wolfBody);
+wolfMesh(wolfBody,new THREE.CapsuleGeometry(.39,.92,5,9),wolfFur,[0,.98,0],[1,.9,1.42]);
+wolfMesh(wolfBody,new THREE.SphereGeometry(.43,10,8),wolfFur,[0,1.13,-.56],[1,.92,1.05]);
+wolfMesh(wolfBody,new THREE.SphereGeometry(.34,9,7),wolfFur,[0,1.26,-.86],[.92,1,.9]);
+const wolfHead=new THREE.Group();wolfHead.position.set(0,1.38,-.88);wolfBody.add(wolfHead);
+wolfMesh(wolfHead,new THREE.SphereGeometry(.32,10,8),wolfFur,[0,0,0],[1,.92,1.05]);
+wolfMesh(wolfHead,new THREE.ConeGeometry(.205,.63,7),wolfMuzzle,[0,-.16,-.48],[.88,.75,1]); // long muzzle
+wolfMesh(wolfHead,new THREE.SphereGeometry(.115,8,6),wolfShadow,[0,-.12,-.77],[1,.72,.72]);
+const jaw=new THREE.Group();jaw.position.set(0,-.22,-.34);wolfHead.add(jaw);
+wolfMesh(jaw,new THREE.BoxGeometry(.30,.105,.43),wolfShadow,[0,-.12,-.28],[1,1,1]);
 for(const side of [-1,1]){
- const ear=wolfPart(new THREE.ConeGeometry(.15,.43,5),wolfDark,side*.25,1.65,-.88);ear.rotation.z=side*-.22;
- wolfPart(new THREE.SphereGeometry(.065,7,5),wolfEye,side*.22,1.29,-1.39,.8,.8,.55);
- const fang=wolfPart(new THREE.ConeGeometry(.055,.2,5),wolfBone,side*.13,.91,-1.35);fang.rotation.x=Math.PI;
- for(const z of [-.42,.48]){
-  const leg=wolfPart(new THREE.CapsuleGeometry(.12,.48,3,6),wolfDark,side*.29,.48,z);
-  leg.rotation.x=(z<0?-.12:.12);
-  wolfPart(new THREE.SphereGeometry(.16,7,5),wolfDark,side*.29,.18,z-.05,1,.62,1.2);
- }
+ const ear=wolfMesh(wolfHead,new THREE.ConeGeometry(.135,.43,6),wolfShadow,[side*.22,.35,.02],[.85,1,.8]);ear.rotation.z=-side*.25;
+ wolfMesh(wolfHead,new THREE.SphereGeometry(.065,8,6),wolfEye,[side*.235,.055,-.245],[.8,.85,.55]);
+ const brow=wolfMesh(wolfHead,new THREE.BoxGeometry(.18,.055,.12),wolfShadow,[side*.22,.14,-.24]);brow.rotation.z=-side*.2;
+ const fang=wolfMesh(jaw,new THREE.ConeGeometry(.045,.17,6),wolfBone,[side*.105,-.015,-.42]);fang.rotation.x=Math.PI;
 }
-// Rückenstacheln und buschiger Schweif geben dem Tier eine eigene Silhouette.
-for(let n=0;n<5;n++){const spike=wolfPart(new THREE.ConeGeometry(.13,.42,5),n%2?wolfDark:wolfFur,0,1.55,-.42+n*.27);spike.rotation.x=-.22}
-const tail=wolfPart(new THREE.ConeGeometry(.19,.95,6),wolfDark,0,1.18,.88);tail.rotation.x=-1.05;
-wolfPart(new THREE.SphereGeometry(.13,7,5),wolfBone,0,1.24,-1.48,.9,.6,.7);
-const enemyStart={x:7,z:-13};enemy.position.set(enemyStart.x,groundY(enemyStart.x,enemyStart.z),enemyStart.z);scene.add(enemy);
-let enemyHealth=3,enemyAlive=true,enemyAttackAt=0,enemyHitResolved=false,playerHealth=100;
+// Vier bewegliche Läufe, deutlich unter Schulter und Hüfte angesetzt.
+const wolfLegs=[];
+for(const side of [-1,1])for(const z of [-.49,.53]){
+ const pivot=new THREE.Group();pivot.position.set(side*.285,.78,z);wolfBody.add(pivot);
+ wolfMesh(pivot,new THREE.CapsuleGeometry(.105,.43,4,7),wolfFur,[0,-.27,0],[1,1,1]);
+ wolfMesh(pivot,new THREE.SphereGeometry(.145,8,6),wolfShadow,[0,-.52,-.035],[1,.55,1.28]);
+ wolfLegs.push({pivot,phase:(z<0?0:Math.PI)+(side<0?Math.PI:0)});
+}
+const wolfTail=new THREE.Group();wolfTail.position.set(0,1.12,.77);wolfBody.add(wolfTail);
+wolfMesh(wolfTail,new THREE.ConeGeometry(.16,.78,7),wolfFur,[0,-.02,.34],[1,1,1]);wolfTail.rotation.x=-.8;
+for(let n=0;n<3;n++){const tuft=wolfMesh(wolfBody,new THREE.ConeGeometry(.105,.32,5),wolfShadow,[0,1.45,.12+n*.22]);tuft.rotation.x=Math.PI/2}
+const enemyStart={x:3,z:9};enemy.position.set(enemyStart.x,groundY(enemyStart.x,enemyStart.z),enemyStart.z);scene.add(enemy);
+let enemyHealth=4,enemyAlive=true,enemyState='stalk',enemyStateAt=0,enemyAttackAt=-10,enemyDamageDone=false,enemyHitResolved=true,enemyHitAt=-10,playerHealth=100;
 function updateHealth(){document.querySelector('#healthText').textContent=playerHealth;document.querySelector('#healthFill').style.width=playerHealth+'%'}
 function updateEnemy(dt){
  if(!enemyAlive)return;
- const dx=player.x-enemy.position.x,dz=player.z-enemy.position.z,dist=Math.hypot(dx,dz);
- if(dist<17&&dist>2.15){const speed=dist<5?1.0:1.65;enemy.position.x+=dx/dist*speed*dt;enemy.position.z+=dz/dist*speed*dt}
- enemy.position.y=groundY(enemy.position.x,enemy.position.z)+.035*Math.sin(clock.elapsedTime*3);
- enemy.rotation.y=Math.atan2(player.x-enemy.position.x,-(player.z-enemy.position.z));
- if(dist<2.5&&clock.elapsedTime-enemyAttackAt>2.4){
-  enemyAttackAt=clock.elapsedTime;
-  const facingX=Math.sin(player.yaw),facingZ=-Math.cos(player.yaw);
-  const toEnemyX=(enemy.position.x-player.x)/(dist||1),toEnemyZ=(enemy.position.z-player.z)/(dist||1);
-  const guarding=blockHeld&&(facingX*toEnemyX+facingZ*toEnemyZ>.25);
-  if(guarding)say('Der Dämmerwolf prallt an deinem Schild ab.');
-  else{playerHealth=Math.max(0,playerHealth-18);updateHealth();say(playerHealth>0?'Der Dämmerwolf trifft dich!':'Du bist erschöpft. Weiche zurück und sammle dich.')}
- }
+ if(enemyState==='hit'&&clock.elapsedTime-enemyStateAt>.24)enemyState='stalk';
+ const now=clock.elapsedTime,dx=player.x-enemy.position.x,dz=player.z-enemy.position.z,dist=Math.hypot(dx,dz);
+ enemy.rotation.y=Math.atan2(dx,-dz);
+ if(enemyState==='stalk'||enemyState==='approach'){
+  if(dist<18&&dist>2.65){enemyState='approach';enemy.position.x+=dx/dist*2.15*dt;enemy.position.z+=dz/dist*2.15*dt}
+  else if(dist<=2.65&&now-enemyAttackAt>1.8){enemyState='windup';enemyStateAt=now;enemyAttackAt=now;enemyDamageDone=false}
+ }else if(enemyState==='windup'){
+  const t=now-enemyStateAt;
+  if(t>.34){enemyState='pounce';enemyStateAt=now}
+ }else if(enemyState==='pounce'){
+  const t=now-enemyStateAt;
+  if(t<.28){const d=Math.hypot(dx,dz)||1;enemy.position.x+=dx/d*4.8*dt;enemy.position.z+=dz/d*4.8*dt}
+  if(!enemyDamageDone&&t>.13){
+   enemyDamageDone=true;const d=Math.hypot(player.x-enemy.position.x,player.z-enemy.position.z);
+   const towardX=Math.sin(player.yaw),towardZ=-Math.cos(player.yaw),toX=(enemy.position.x-player.x)/(d||1),toZ=(enemy.position.z-player.z)/(d||1);
+   if(d<3.2){if(blockHeld&&towardX*toX+towardZ*toZ>.1)say('Der Dämmerwolf prallt mit einem Jaulen am Schild ab.');
+    else{playerHealth=Math.max(0,playerHealth-16);updateHealth();say('Der Dämmerwolf erwischt dich!')}}
+  }
+  if(t>.42){enemyState='recover';enemyStateAt=now}
+ }else if(enemyState==='recover'&&now-enemyStateAt>.58){enemyState='stalk'}
+ const t=now-enemyStateAt;
+ const moving=enemyState==='approach';
+ wolfLegs.forEach(({pivot,phase})=>{pivot.rotation.x=moving?Math.sin(now*9+phase)*.52:Math.sin(now*2.3+phase)*.035});
+ wolfBody.position.y=.025+Math.sin(now*(moving?9:2.5))*(moving?.035:.018);
+ wolfBody.rotation.x=enemyState==='windup'?.16:enemyState==='pounce'?-.28:enemyState==='recover'?.2:enemyState==='hit'?.3:0;
+ wolfHead.rotation.x=enemyState==='windup'?.25:enemyState==='pounce'?-.3:enemyState==='hit'?.38:Math.sin(now*2)*.025;
+ jaw.rotation.x=enemyState==='windup'?.45:enemyState==='pounce'?.72:.035;
+ wolfTail.rotation.x=-.8+Math.sin(now*5)*.16;
+ if(enemyState==='recover')wolfBody.rotation.z=Math.sin(t*18)*.12;
+ if(now-enemyHitAt<.18)enemy.position.y=groundY(enemy.position.x,enemy.position.z)+.16;
+ else enemy.position.y=groundY(enemy.position.x,enemy.position.z);
 }
 const clock=new THREE.Clock();
 function update(dt){updateEnemy(dt);let f=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joy.y;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
@@ -518,14 +548,16 @@ if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max
 camera.position.set(player.x,groundY(player.x,player.z)+1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
 let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);shield.position.lerp(blockHeld?shieldRaisedPos:shieldRestPos,Math.min(1,dt*13));shield.rotation.z+=((blockHeld?-.10:.18)-shield.rotation.z)*Math.min(1,dt*12);shield.rotation.y+=((blockHeld?-.08:.24)-shield.rotation.y)*Math.min(1,dt*12);const swingProgress=(clock.elapsedTime-swordSwingAt)/.88;
-if(enemyAlive&&!enemyHitResolved&&swingProgress>.40&&swingProgress<.76){
+if(enemyAlive&&!enemyHitResolved&&swingProgress>.27&&swingProgress<.82){
  const ex=enemy.position.x-player.x,ez=enemy.position.z-player.z,ed=Math.hypot(ex,ez);
  const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);
- if(ed<3.6&&(fx*ex+fz*ez)/Math.max(ed,.001)>.25){
-  enemyHitResolved=true;enemyHealth--;
-  enemy.scale.setScalar(.88);setTimeout(()=>{if(enemyAlive)enemy.scale.setScalar(1)},120);
-  if(enemyHealth<=0){enemyAlive=false;enemy.visible=false;say('Der Dämmerwolf fällt. Der Wald wird wieder still.')}
-  else say('Treffer! Der Dämmerwolf knurrt und taumelt zurück.');
+ const facing=(fx*ex+fz*ez)/Math.max(ed,.001);
+ // Broad, forgiving melee arc: no dependence on the wolf's tiny visual mesh bounds.
+ if(ed<4.8&&facing>-.12){
+  enemyHitResolved=true;enemyHitAt=clock.elapsedTime;enemyHealth--;
+  enemyState='hit';enemyStateAt=clock.elapsedTime;
+  say(enemyHealth>0?'Treffer! Der Dämmerwolf taumelt zurück.':'Der Dämmerwolf bricht zusammen.');
+  if(enemyHealth<=0){enemyAlive=false;enemyState='dead';enemy.visible=false}
  }
 }if(swingProgress>=0&&swingProgress<1&&!blockHeld){let a=swordAttack[0],b=swordAttack[1];for(let k=1;k<swordAttack.length;k++){if(swingProgress<=swordAttack[k].t){a=swordAttack[k-1];b=swordAttack[k];break}}const raw=Math.max(0,Math.min(1,(swingProgress-a.t)/(b.t-a.t)));const eased=(a.t===.22&&b.t===.48)?1-Math.pow(1-raw,3):raw*raw*(3-2*raw);const v=k=>a[k]+(b[k]-a[k])*eased;sword.position.set(.72,-.885,-.92);sword.rotation.set(v('rx'),v('ry'),v('rz'))}else{sword.position.set(.72,-.885,-.92);sword.rotation.set(swordRest.rx,swordRest.ry,swordRest.rz)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
