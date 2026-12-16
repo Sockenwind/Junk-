@@ -207,16 +207,34 @@ for(let i=0;i<(isMobile?32:65);i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand(
 for(let i=0;i<22;i++){let a=i/22*Math.PI*2,r=155+rand()*18,h=18+rand()*28;let m=new THREE.Mesh(new THREE.ConeGeometry(18+rand()*12,h,6),mat(i%2?0x68736b:0x7d887c));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=rand()*6;scene.add(m)}
 const stone=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1}),dark=mat(0x4d4b3d),wood=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});
 function block(x,y,z,sx,sy,sz,material=stone){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-// Charaktervolle Felsgruppen und herabgestürzte Mauerreste
+// Facettierte Felsformen mit gebrochenen Kanten und handgemalter Steinoberfläche
+function makeWeatheredRockGeometry(){
+ const geo=new THREE.IcosahedronGeometry(1,1),p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const wobble=1+.095*Math.sin(x*11+y*7+z*5)+.045*Math.cos(y*17-z*9);
+  p.setXYZ(i,x*wobble,y*wobble,z*wobble);
+ }
+ geo.computeVertexNormals();return geo;
+}
+const weatheredRockGeometry=makeWeatheredRockGeometry();
+const rockFaceMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1,flatShading:true});
 function cliffCluster(x,z,scale=1){
  const group=new THREE.Group();group.position.set(x,groundY(x,z),z);
- for(let i=0;i<4;i++){
-  const size=scale*(.9+rand()*.9);
-  const boulder=new THREE.Mesh(new THREE.DodecahedronGeometry(size,1),stoneMaterial);
-  boulder.position.set((rand()-.5)*scale*2,size*.48,(rand()-.5)*scale*2);
-  boulder.rotation.set(rand()*.7,rand()*Math.PI,rand()*.5);
-  boulder.scale.set(1+rand()*.45,.65+rand()*.5,.8+rand()*.35);
+ const count=4+Math.floor(rand()*3);
+ for(let i=0;i<count;i++){
+  const size=scale*(i===0?1.05:.42+rand()*.65);
+  const boulder=new THREE.Mesh(weatheredRockGeometry,rockFaceMaterial);
+  boulder.position.set((rand()-.5)*scale*2.15,size*.48,(rand()-.5)*scale*2.15);
+  boulder.scale.set(size*(.95+rand()*.35),size*(.72+rand()*.38),size*(.82+rand()*.4));
+  boulder.rotation.set((rand()-.5)*.65,rand()*Math.PI,(rand()-.5)*.55);
   boulder.castShadow=true;boulder.receiveShadow=true;group.add(boulder);
+ }
+ // Kleine kantige Splitter am Fuß lassen die Formation natürlich auslaufen.
+ for(let i=0;i<5;i++){
+  const chip=new THREE.Mesh(new THREE.TetrahedronGeometry(scale*(.12+rand()*.12)),rockFaceMaterial);
+  chip.position.set((rand()-.5)*scale*2.8,.12+rand()*.2,(rand()-.5)*scale*2.8);
+  chip.rotation.set(rand(),rand(),rand());chip.castShadow=true;group.add(chip);
  }
  scene.add(group);
 }
@@ -224,10 +242,36 @@ for(let i=0;i<12;i++){
  const a=i/12*Math.PI*2,r=72+rand()*22;
  cliffCluster(Math.cos(a)*r,Math.sin(a)*r,2.4+rand()*2.2);
 }
-for(let i=0;i<13;i++){
- const x=35+(rand()-.5)*19,z=-54+(rand()-.5)*18;
- const slab=new THREE.Mesh(new THREE.BoxGeometry(1.2+rand()*1.8,.35+rand()*.35,.8+rand()*1.5),stoneMaterial);
- slab.position.set(x,groundY(x,z)+.28,z);slab.rotation.set((rand()-.5)*.25,rand()*Math.PI,(rand()-.5)*.2);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
+// Verwitterte Mauerreste: gebrochene Quader, abgeplatzte Ecken und Schutt am Turm.
+const ruinStone=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1,flatShading:true});
+function brokenMasonry(x,z,scale=1){
+ const group=new THREE.Group();group.position.set(x,groundY(x,z),z);
+ const courses=3+Math.floor(rand()*2);
+ for(let i=0;i<courses;i++){
+  const width=scale*(1.15+rand()*.75),height=scale*(.32+rand()*.2),depth=scale*(.45+rand()*.22);
+  const blockMesh=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),ruinStone);
+  blockMesh.position.set((rand()-.5)*scale*.35,i*height*.88+height*.5,(rand()-.5)*scale*.22);
+  blockMesh.rotation.y=(rand()-.5)*.18;blockMesh.rotation.z=(rand()-.5)*.12;
+  blockMesh.castShadow=true;blockMesh.receiveShadow=true;group.add(blockMesh);
+ }
+ // Einzelne herabgestürzte Steine liegen verstreut neben dem Mauerstück.
+ for(let i=0;i<3;i++){
+  const debris=new THREE.Mesh(weatheredRockGeometry,rockFaceMaterial);
+  const d=scale*(.22+rand()*.24);debris.scale.set(d,d*.55,d*.8);
+  debris.position.set((rand()-.5)*scale*2,.15,(rand()-.5)*scale*1.7);
+  debris.rotation.set(rand(),rand(),rand());debris.castShadow=true;group.add(debris);
+ }
+ scene.add(group);
+}
+for(let i=0;i<8;i++){
+ const a=i/8*Math.PI*2,r=7+rand()*3;
+ brokenMasonry(35+Math.cos(a)*r,-54+Math.sin(a)*r,.85+rand()*.65);
+}
+for(let i=0;i<5;i++){
+ const x=35+(rand()-.5)*20,z=-54+(rand()-.5)*17;
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(1.4+rand()*2.1,.22+rand()*.28,.8+rand()*1.8),ruinStone);
+ slab.position.set(x,groundY(x,z)+.18,z);slab.rotation.set((rand()-.5)*.28,rand()*Math.PI,(rand()-.5)*.2);
+ slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
 }
 
 for(let i=0;i<12;i++){let a=i/12*Math.PI*2;block(35+Math.cos(a)*5,3, -54+Math.sin(a)*5,1.4,6+rand()*2,1.5)}
