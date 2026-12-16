@@ -117,6 +117,45 @@ function path(points,radius,color){const curve=new THREE.CatmullRomCurve3(points
 path([[-8,85],[-2,55],[8,30],[2,5],[16,-20],[27,-65]],2.2,0x9b8964);
 let seed=17;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const obstacles=[];
+// Ein schmaler, mäandernder Bachlauf folgt der modellierten Geländeoberfläche.
+const streamPoints=[[-78,82],[-69,61],[-73,42],[-60,22],[-56,2],[-43,-17],[-39,-38],[-24,-58],[-19,-81]];
+const streamCurve=new THREE.CatmullRomCurve3(streamPoints.map(p=>new THREE.Vector3(p[0],groundY(p[0],p[1]),p[1])));
+const streamGeometry=new THREE.BufferGeometry(),streamVertices=[],streamIndices=[];
+const streamSegments=150;
+for(let i=0;i<=streamSegments;i++){
+ const t=i/streamSegments,p=streamCurve.getPoint(t),tangent=streamCurve.getTangent(t);
+ const halfWidth=1.05+.32*Math.sin(t*Math.PI*5)+.12*Math.sin(t*Math.PI*13);
+ const nx=-tangent.z,nz=tangent.x;
+ const y=groundY(p.x,p.z)+.105;
+ streamVertices.push(p.x+nx*halfWidth,y,p.z+nz*halfWidth,p.x-nx*halfWidth,y,p.z-nz*halfWidth);
+ if(i<streamSegments){const a=i*2;streamIndices.push(a,a+1,a+2,a+1,a+3,a+2)}
+}
+streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamVertices,3));
+streamGeometry.setIndex(streamIndices);streamGeometry.computeVertexNormals();
+const streamMaterial=new THREE.MeshStandardMaterial({color:0x5b9992,roughness:.22,metalness:.08,transparent:true,opacity:.84,side:THREE.DoubleSide,depthWrite:false});
+const stream=new THREE.Mesh(streamGeometry,streamMaterial);stream.renderOrder=2;scene.add(stream);
+// Helle, kurze Wasserreflexe liegen wie gemalte Pinselstriche auf der Oberfläche.
+const streamGlints=[];
+const glintMaterial=new THREE.MeshBasicMaterial({color:0xc2d6bd,transparent:true,opacity:.28,depthWrite:false});
+for(let i=0;i<9;i++){
+ const t=.12+i*.085,p=streamCurve.getPoint(t),tan=streamCurve.getTangent(t);
+ const across=new THREE.Vector3(-tan.z,0,tan.x);
+ const center=new THREE.Vector3(p.x,groundY(p.x,p.z)+.125,p.z);
+ const a=center.clone().addScaledVector(across,-.38),b=center.clone().addScaledVector(across,.38);
+ const mid=center.clone().add(new THREE.Vector3(tan.x*.28,.018,tan.z*.28));
+ const curve=new THREE.QuadraticBezierCurve3(a,mid,b);
+ const glint=new THREE.Mesh(new THREE.TubeGeometry(curve,8,.018,4,false),glintMaterial.clone());
+ glint.userData.phase=i*1.7;streamGlints.push(glint);scene.add(glint);
+}
+// Kleine, matte Kiesel markieren stellenweise das Ufer, ohne den Bach zu überladen.
+const bankStoneMaterial=new THREE.MeshStandardMaterial({color:0x9b927c,roughness:1,flatShading:true});
+for(let i=0;i<(isMobile?12:24);i++){
+ const t=.06+rand()*.88,p=streamCurve.getPoint(t),tan=streamCurve.getTangent(t);
+ const side=rand()<.5?-1:1,offset=1.35+rand()*.65;
+ const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+rand()*.16,0),bankStoneMaterial);
+ pebble.position.set(p.x-tan.z*offset*side,groundY(p.x-tan.z*offset*side,p.z+tan.x*offset*side)+.12,p.z+tan.x*offset*side);
+ pebble.rotation.set(rand(),rand(),rand());pebble.scale.y=.55;scene.add(pebble);
+}
 const trunkMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:barkTex,roughness:1});const crownMaterials=foliageTex.map(t=>new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:1}));
 const branchGeometry=new THREE.CylinderGeometry(.055,.13,1,5);
 function tree(x,z,s=1){
@@ -337,7 +376,7 @@ let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Ma
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
 camera.position.set(player.x,groundY(player.x,player.z)+1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
-let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);for(const rune of runes){if(!rune.collected){rune.gem.rotation.y+=dt*.8;rune.gem.position.y=rune.baseY+Math.sin(clock.elapsedTime*2.1+rune.data.x)*.12}}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
+let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);for(const rune of runes){if(!rune.collected){rune.gem.rotation.y+=dt*.8;rune.gem.position.y=rune.baseY+Math.sin(clock.elapsedTime*2.1+rune.data.x)*.12}}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
