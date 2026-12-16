@@ -34,11 +34,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;fon
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0a4); scene.fog=new THREE.FogExp2(0x9eb0a4,.012);
+const isMobile=matchMedia('(pointer:coarse)').matches;\nconst scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0a4); scene.fog=new THREE.FogExp2(0x9eb0a4,.012);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'low-power'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.7)); renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce6d5,0x514333,1.65));
-const sun=new THREE.DirectionalLight(0xffe2b2,2.1);sun.position.set(-45,75,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe2b2,2.1);sun.position.set(-45,75,35);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const groundMat=mat(0x687653); const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
 const pos=ground.geometry.attributes.position;for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.045)*1.3+Math.cos(z*.052)*1.1+Math.sin((x+z)*.025)*1.5)}ground.geometry.computeVertexNormals();
@@ -49,9 +49,9 @@ const obstacles=[];
 function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.8,7),mat(0x57412b));trunk.position.y=1.9;trunk.castShadow=true;g.add(trunk);
  for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(2.2-i*.28,3.7,7),mat([0x344c35,0x405a3c,0x526644][i]));crown.position.y=3.5+i*1.25;crown.castShadow=true;g.add(crown)}
  scene.add(g);obstacles.push({x,z,r:1.15*s})}
-for(let i=0;i<175;i++){let x=(rand()-.5)*190,z=(rand()-.5)*190;if(Math.abs(x)<18&&z> -28&&z<35)continue;tree(x,z,.65+rand()*.75)}
+for(let i=0;i<(isMobile?95:175);i++){let x=(rand()-.5)*190,z=(rand()-.5)*190;if(Math.abs(x)<18&&z> -28&&z<35)continue;tree(x,z,.65+rand()*.75)}
 function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(0x77776b));m.position.set(x,s*.55,z);m.rotation.set(rand(),rand(),rand());m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:s*.85})}
-for(let i=0;i<65;i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand()*1.8);
+for(let i=0;i<(isMobile?32:65);i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand()*1.8);
 for(let i=0;i<22;i++){let a=i/22*Math.PI*2,r=155+rand()*18,h=18+rand()*28;let m=new THREE.Mesh(new THREE.ConeGeometry(18+rand()*12,h,6),mat(i%2?0x68736b:0x7d887c));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=rand()*6;scene.add(m)}
 const stone=mat(0x8b8574),dark=mat(0x49483e),wood=mat(0x60452c);
 function block(x,y,z,sx,sy,sz,material=stone){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
@@ -62,7 +62,7 @@ block(26,1.5,-47,8,3,1);block(44,2,-47,5,4,1);block(35,4,-47,5,1,1);
 const banner=new THREE.Mesh(new THREE.PlaneGeometry(2.2,3.8),new THREE.MeshStandardMaterial({color:0x713b32,side:THREE.DoubleSide,roughness:1}));banner.position.set(35,6.2,-54);banner.rotation.y=.3;scene.add(banner);
 block(-22,1.7,13,9,3.4,8,wood);const roof=new THREE.Mesh(new THREE.ConeGeometry(7.5,4.5,4),mat(0x554638));roof.position.set(-22,5.5,13);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);block(-22,1.1,8.94,1.5,2.2,.15,dark);
 const well=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.5,12),stone);well.position.set(4,.6,9);well.castShadow=true;scene.add(well);const water=new THREE.Mesh(new THREE.CircleGeometry(1.9,16),mat(0x466b70));water.rotation.x=-Math.PI/2;water.position.set(4,1.37,9);scene.add(water);
-for(let i=0;i<28;i++){let x=(rand()-.5)*120,z=(rand()-.5)*120;if(Math.abs(x)<8&&Math.abs(z)<12)continue;let m=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,5),mat(i%3?0x718c83:0x8b7b9f,.35));m.position.set(x,.45,z);m.rotation.z=(rand()-.5)*.4;scene.add(m)}
+for(let i=0;i<(isMobile?14:28);i++){let x=(rand()-.5)*120,z=(rand()-.5)*120;if(Math.abs(x)<8&&Math.abs(z)<12)continue;let m=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,5),mat(i%3?0x718c83:0x8b7b9f,.35));m.position.set(x,.45,z);m.rotation.z=(rand()-.5)*.4;scene.add(m)}
 block(13,1.4,5,.25,2.8,.25,wood);block(14,2.3,5,2.8,.65,.25,wood);
 const signText=document.createElement('canvas');signText.width=256;signText.height=64;const ctx=signText.getContext('2d');ctx.fillStyle='#e6d3a7';ctx.font='bold 27px Georgia';ctx.fillText('WACHTTURM →',8,42);const tex=new THREE.CanvasTexture(signText);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.6),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));sign.position.set(14,2.3,4.84);scene.add(sign);
 const player={x:0,z:24,y:0,vy:0,yaw:0,pitch:0};camera.position.set(0,1.7,24);
@@ -84,7 +84,7 @@ let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Ma
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
 camera.position.set(player.x,1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}animate();
+let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
