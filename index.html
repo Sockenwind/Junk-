@@ -38,6 +38,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 <div id="mobile"><div id="stick"></div></div><div id="look"></div><button id="attack">SCHWERT</button><button id="block">BLOCK</button><button id="interact">E<br>INTERAGIEREN</button>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const isMobile=matchMedia('(pointer:coarse)').matches;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xb7b39a); scene.fog=new THREE.FogExp2(0xb7b39a,.0105);
@@ -562,6 +563,35 @@ for(let i=0;i<5;i++){
  wolfFurTuft(wolfBody,[(rand()-.5)*.22,1.22+rand()*.10,.90+rand()*.15],[0,.3,1],.23,.085,i%2?wolfFurDark:wolfFurLight);
 }
 const enemyStart={x:3,z:9};enemy.position.set(enemyStart.x,groundY(enemyStart.x,enemyStart.z),enemyStart.z);scene.add(enemy);
+// Meshy-GLB wird bevorzugt geladen; die prozedurale Figur bleibt als Offline-Fallback erhalten.
+let wolfMixer=null,wolfIdleAction=null,wolfRunAction=null,wolfActiveAction=null,wolfModelRoot=null;
+const wolfLoader=new GLTFLoader();
+wolfLoader.load('./assets/dusterwolf.glb',gltf=>{
+ wolfModelRoot=new THREE.Group();
+ const model=gltf.scene;
+ model.scale.setScalar(2.0);
+ // Das Meshy-Skelett ist entlang +Z ausgerichtet; die Spiel-KI schaut lokal nach -Z.
+ model.rotation.y=Math.PI;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.FrontSide}}});
+ wolfModelRoot.add(model);
+ enemy.add(wolfModelRoot);
+ wolfBody.visible=false;
+ wolfMixer=new THREE.AnimationMixer(model);
+ const idleClip=gltf.animations.find(a=>a.name==='dog_dog_over')||gltf.animations[0];
+ const runClip=gltf.animations.find(a=>a.name==='dog_run')||gltf.animations[1];
+ if(idleClip){wolfIdleAction=wolfMixer.clipAction(idleClip);wolfIdleAction.setLoop(THREE.LoopRepeat);wolfIdleAction.play();wolfActiveAction=wolfIdleAction}
+ if(runClip){wolfRunAction=wolfMixer.clipAction(runClip);wolfRunAction.setLoop(THREE.LoopRepeat)}
+ say('Ein Dämmerwolf tritt aus dem Dickicht.');
+},undefined,error=>{console.warn('Meshy-Düsterwolf konnte nicht geladen werden; prozedurales Ersatzmodell bleibt aktiv.',error)});
+function setWolfAnimation(moving){
+ if(!wolfMixer)return;
+ const next=moving&&wolfRunAction?wolfRunAction:wolfIdleAction;
+ if(!next||next===wolfActiveAction)return;
+ next.reset().fadeIn(.18).play();
+ if(wolfActiveAction)wolfActiveAction.fadeOut(.18);
+ wolfActiveAction=next;
+}
+
 let enemyHealth=4,enemyAlive=true,enemyState='stalk',enemyStateAt=0,enemyAttackAt=-10,enemyDamageDone=false,enemyHitResolved=true,enemyHitAt=-10,playerHealth=100;
 function updateHealth(){document.querySelector('#healthText').textContent=playerHealth;document.querySelector('#healthFill').style.width=playerHealth+'%'}
 function updateEnemy(dt){
@@ -588,6 +618,8 @@ function updateEnemy(dt){
  }else if(enemyState==='recover'&&now-enemyStateAt>.58){enemyState='stalk'}
  const t=now-enemyStateAt;
  const moving=enemyState==='approach';
+ setWolfAnimation(moving||enemyState==='pounce');
+ if(wolfMixer)wolfMixer.update(dt);
  wolfLegs.forEach(({pivot,phase})=>{pivot.rotation.x=moving?Math.sin(now*9+phase)*.52:Math.sin(now*2.3+phase)*.035});
  wolfBody.position.y=.025+Math.sin(now*(moving?9:2.5))*(moving?.035:.018);
  wolfBody.rotation.x=enemyState==='windup'?.16:enemyState==='pounce'?-.28:enemyState==='recover'?.2:enemyState==='hit'?.3:0;
