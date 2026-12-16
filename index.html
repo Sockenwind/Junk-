@@ -115,6 +115,35 @@ function tree(x,z,s=1){
  scene.add(g);obstacles.push({x,z,r:1.25*s})
 }
 for(let i=0;i<(isMobile?95:175);i++){let x=(rand()-.5)*190,z=(rand()-.5)*190;if(Math.abs(x)<18&&z> -28&&z<35)continue;tree(x,z,.65+rand()*.75)}
+// Bodennahes Unterholz: instanzierte Grasbüschel und kleine Blüten
+const grassGeometry=new THREE.ConeGeometry(.115,.72,4);
+const grassMaterials=[
+ new THREE.MeshStandardMaterial({color:0x71845a,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x9a9866,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x526d4d,roughness:1})
+];
+const dummy=new THREE.Object3D();
+for(let palette=0;palette<grassMaterials.length;palette++){
+ const count=isMobile?95:190,mesh=new THREE.InstancedMesh(grassGeometry,grassMaterials[palette],count);
+ let placed=0,tries=0;
+ while(placed<count&&tries<count*8){tries++;
+  const x=(rand()-.5)*145,z=(rand()-.5)*145;
+  const pathDistance=Math.abs(x-(8+.22*z));
+  if(pathDistance<4.2||Math.hypot(x,z-24)<9)continue;
+  dummy.position.set(x,groundY(x,z)+.32,z);
+  dummy.rotation.set((rand()-.5)*.16,rand()*Math.PI*2,(rand()-.5)*.3);
+  const scale=.55+rand()*.85;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();
+  mesh.setMatrixAt(placed++,dummy.matrix);
+ }
+ mesh.count=placed;mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+}
+const flowerGeo=new THREE.SphereGeometry(.12,5,4);
+const flowerMats=[new THREE.MeshStandardMaterial({color:0xd6b77a,roughness:.8}),new THREE.MeshStandardMaterial({color:0xb77b76,roughness:.8})];
+for(let k=0;k<flowerMats.length;k++){
+ const count=isMobile?18:38,flowers=new THREE.InstancedMesh(flowerGeo,flowerMats[k],count);
+ for(let i=0;i<count;i++){const x=(rand()-.5)*130,z=(rand()-.5)*130;dummy.position.set(x,groundY(x,z)+.28,z);dummy.scale.set(.75,.55,.75);dummy.rotation.set(0,rand()*Math.PI*2,0);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix)}
+ flowers.instanceMatrix.needsUpdate=true;scene.add(flowers);
+}
 const stoneMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:stoneTex,roughness:1,flatShading:true});
 function rock(x,z,s){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),stoneMaterial);m.position.set(x,groundY(x,z)+s*.55,z);m.rotation.set(rand(),rand(),rand());m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:s*.85})}
 for(let i=0;i<(isMobile?32:65);i++)rock((rand()-.5)*170,(rand()-.5)*170,.5+rand()*1.8);
