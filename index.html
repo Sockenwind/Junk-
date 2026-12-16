@@ -117,14 +117,14 @@ for(let i=0;i<5;i++){const wrap=new THREE.Mesh(new THREE.TorusGeometry(.049,.009
 const pommel=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshStandardMaterial({color:0xb38a4e,metalness:.55,roughness:.38}));
 pommel.position.set(0,-.43,0);sword.add(pommel);
 let swordSwingAt=-10;
-const swordRest={x:.48,y:-.43,z:-.92,rx:.12,ry:-.28,rz:-.18};
+const swordRest={x:.64,y:-.53,z:-.92,rx:.12,ry:-.28,rz:-.18};
 const swordAttack=[
- {t:0,x:.48,y:-.43,z:-.92,rx:.12,ry:-.28,rz:-.18},
- {t:.17,x:.78,y:-.12,z:-.72,rx:-.48,ry:-1.02,rz:-.82},
- {t:.36,x:-.48,y:-.48,z:-1.82,rx:.58,ry:.72,rz:1.82},
- {t:.54,x:-.58,y:-.52,z:-1.58,rx:.42,ry:.52,rz:1.38},
- {t:.76,x:.24,y:-.38,z:-1.12,rx:.20,ry:-.05,rz:.36},
- {t:1,x:.48,y:-.43,z:-.92,rx:.12,ry:-.28,rz:-.18}
+ {t:0,x:.64,y:-.53,z:-.92,rx:.12,ry:-.28,rz:-.18},
+ {t:.17,x:.94,y:-.22,z:-.72,rx:-.48,ry:-1.02,rz:-.82},
+ {t:.36,x:-.32,y:-.58,z:-1.82,rx:.58,ry:.72,rz:1.82},
+ {t:.54,x:-.42,y:-.62,z:-1.58,rx:.42,ry:.52,rz:1.38},
+ {t:.76,x:.40,y:-.48,z:-1.12,rx:.20,ry:-.05,rz:.36},
+ {t:1,x:.64,y:-.53,z:-.92,rx:.12,ry:-.28,rz:-.18}
 ];
 function swingSword(){if(clock.elapsedTime-swordSwingAt<.78)return;swordSwingAt=clock.elapsedTime}
 
