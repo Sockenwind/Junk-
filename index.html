@@ -19,6 +19,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 #interact{position:fixed;right:22px;bottom:34px;width:62px;height:62px;border-radius:50%;border:1px solid #e8d7a8;background:#3a3326cc;color:#f7e9c5;font-size:12px;display:none;pointer-events:auto}
 #attack{position:fixed;right:22px;bottom:108px;width:62px;height:62px;border-radius:50%;border:1px solid #d6bd82;background:#493c2dcc;color:#f7e9c5;font-size:10px;display:none;pointer-events:auto;touch-action:manipulation}
 #block{position:fixed;right:96px;bottom:34px;width:62px;height:62px;border-radius:50%;border:1px solid #9caeaa;background:#263a3dcc;color:#e5eee8;font-size:11px;display:none;pointer-events:auto;touch-action:none}
+#vital{position:absolute;left:12px;top:58px;width:150px;font:11px Arial,sans-serif;color:#f2e7c9}
+#healthTrack{height:8px;margin-top:5px;background:#211e19;border:1px solid #b39a6c;width:100%}
+#healthFill{height:100%;width:100%;background:#9c5546;transition:width .18s}
 @media(pointer:coarse){#block{display:block}}
 @media(pointer:coarse){#mobile{display:block}#interact,#attack{display:block}#hint{bottom:155px;font-size:11px}}
 </style>
@@ -28,6 +31,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 <div id="hud">
  <div id="title" class="panel">DIE VERGESSENEN LANDE</div>
  <div id="status" class="panel">TAG 03 · 08:42<br>REGION: DÄMMERWALD</div>
+ <div id="vital" class="panel">LEBENSKRAFT <span id="healthText">100</span>%<div id="healthTrack"><div id="healthFill"></div></div></div>
  <div id="cross">+</div><div id="message" class="panel"></div>
  <div id="hint" class="panel">WASD bewegen · Maus umsehen · Leertaste springen · Linksklick / F Angriff · Rechtsklick / Q blocken · E interagieren</div>
 </div>
@@ -169,7 +173,7 @@ const shieldBoss=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),new THREE.Me
 shieldBoss.scale.set(1,1,.42);shieldBoss.position.set(0,.02,.125);shield.add(shieldBoss);
 const shieldBand=new THREE.Mesh(new THREE.BoxGeometry(.045,.59,.025),new THREE.MeshStandardMaterial({color:0x8c7047,metalness:.38,roughness:.62}));
 shieldBand.position.set(0,-.08,.11);shield.add(shieldBand);
-const shieldRestPos=new THREE.Vector3(-.82,-.68,-1.12),shieldRaisedPos=new THREE.Vector3(-.54,-.10,-.92);
+const shieldRestPos=new THREE.Vector3(-.82,-.68,-1.12),shieldRaisedPos=new THREE.Vector3(-.68,-.34,-1.02);
 shield.position.copy(shieldRestPos);shield.rotation.set(.10,.24,.18);camera.add(shield);
 let blockHeld=false;function setBlock(v){blockHeld=v}
 
@@ -186,7 +190,7 @@ const swordAttack=[
  // Zurück in die Bereitschaft.
  {t:1,rx:.12,ry:-.28,rz:-.18}
 ];
-function swingSword(){if(clock.elapsedTime-swordSwingAt<.88)return;swordSwingAt=clock.elapsedTime}
+function swingSword(){if(blockHeld||clock.elapsedTime-swordSwingAt<.88)return;swordSwingAt=clock.elapsedTime;enemyHitResolved=false}
 
 scene.add(new THREE.HemisphereLight(0xe9dfc2,0x514333,1.45));
 const sun=new THREE.DirectionalLight(0xffd69a,1.75);sun.position.set(-45,75,35);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;sun.shadow.radius=5;sun.shadow.bias=-0.00018;scene.add(sun);
@@ -463,15 +467,67 @@ function interact(){
  else if(Math.hypot(player.x-35,player.z+54)<11)say('Der alte Wachtturm steht still im Abendlicht.');
  else say('Hier gibt es nichts zu entdecken.');
 }
+// Gegner: Dämmerwolf – ein verwildertes, von Dämmermagie gezeichnetes Raubtier.
+const enemy=new THREE.Group();
+const wolfFur=new THREE.MeshStandardMaterial({color:0x45483d,roughness:1,flatShading:true});
+const wolfDark=new THREE.MeshStandardMaterial({color:0x292d29,roughness:.95,flatShading:true});
+const wolfBone=new THREE.MeshStandardMaterial({color:0xb5a17c,roughness:.8});
+const wolfEye=new THREE.MeshStandardMaterial({color:0xe49a48,emissive:0x9b3e12,emissiveIntensity:1.4,roughness:.3});
+function wolfPart(geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;enemy.add(m);return m}
+const wolfBody=wolfPart(new THREE.CapsuleGeometry(.43,.88,4,8),wolfFur,0,.98,0,1,.9,1.35);wolfBody.rotation.x=Math.PI/2;
+wolfPart(new THREE.SphereGeometry(.39,9,7),wolfFur,0,1.18,-.82,1,.92,1.08);
+wolfPart(new THREE.SphereGeometry(.23,8,6),wolfDark,0,1.06,-1.12,1,.7,.8);
+for(const side of [-1,1]){
+ const ear=wolfPart(new THREE.ConeGeometry(.15,.43,5),wolfDark,side*.25,1.65,-.88);ear.rotation.z=side*-.22;
+ wolfPart(new THREE.SphereGeometry(.065,7,5),wolfEye,side*.22,1.29,-1.39,.8,.8,.55);
+ const fang=wolfPart(new THREE.ConeGeometry(.055,.2,5),wolfBone,side*.13,.91,-1.35);fang.rotation.x=Math.PI;
+ for(const z of [-.42,.48]){
+  const leg=wolfPart(new THREE.CapsuleGeometry(.12,.48,3,6),wolfDark,side*.29,.48,z);
+  leg.rotation.x=(z<0?-.12:.12);
+  wolfPart(new THREE.SphereGeometry(.16,7,5),wolfDark,side*.29,.18,z-.05,1,.62,1.2);
+ }
+}
+// Rückenstacheln und buschiger Schweif geben dem Tier eine eigene Silhouette.
+for(let n=0;n<5;n++){const spike=wolfPart(new THREE.ConeGeometry(.13,.42,5),n%2?wolfDark:wolfFur,0,1.55,-.42+n*.27);spike.rotation.x=-.22}
+const tail=wolfPart(new THREE.ConeGeometry(.19,.95,6),wolfDark,0,1.18,.88);tail.rotation.x=-1.05;
+wolfPart(new THREE.SphereGeometry(.13,7,5),wolfBone,0,1.24,-1.48,.9,.6,.7);
+const enemyStart={x:7,z:-13};enemy.position.set(enemyStart.x,groundY(enemyStart.x,enemyStart.z),enemyStart.z);scene.add(enemy);
+let enemyHealth=3,enemyAlive=true,enemyAttackAt=0,enemyHitResolved=false,playerHealth=100;
+function updateHealth(){document.querySelector('#healthText').textContent=playerHealth;document.querySelector('#healthFill').style.width=playerHealth+'%'}
+function updateEnemy(dt){
+ if(!enemyAlive)return;
+ const dx=player.x-enemy.position.x,dz=player.z-enemy.position.z,dist=Math.hypot(dx,dz);
+ if(dist<17&&dist>2.15){const speed=dist<5?1.0:1.65;enemy.position.x+=dx/dist*speed*dt;enemy.position.z+=dz/dist*speed*dt}
+ enemy.position.y=groundY(enemy.position.x,enemy.position.z)+.035*Math.sin(clock.elapsedTime*3);
+ enemy.rotation.y=Math.atan2(player.x-enemy.position.x,-(player.z-enemy.position.z));
+ if(dist<2.5&&clock.elapsedTime-enemyAttackAt>2.4){
+  enemyAttackAt=clock.elapsedTime;
+  const facingX=Math.sin(player.yaw),facingZ=-Math.cos(player.yaw);
+  const toEnemyX=(enemy.position.x-player.x)/(dist||1),toEnemyZ=(enemy.position.z-player.z)/(dist||1);
+  const guarding=blockHeld&&(facingX*toEnemyX+facingZ*toEnemyZ>.25);
+  if(guarding)say('Der Dämmerwolf prallt an deinem Schild ab.');
+  else{playerHealth=Math.max(0,playerHealth-18);updateHealth();say(playerHealth>0?'Der Dämmerwolf trifft dich!':'Du bist erschöpft. Weiche zurück und sammle dich.')}
+ }
+}
 const clock=new THREE.Clock();
-function update(dt){let f=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joy.y;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
+function update(dt){updateEnemy(dt);let f=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joy.y;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
 let len=Math.hypot(f,s);if(len>1){f/=len;s/=len}let speed=(keys.ShiftLeft||keys.ShiftRight)?10:6;
 let dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt,dz=(Math.cos(player.yaw)*f-Math.sin(player.yaw)*s)*speed*dt;
 let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Math.hypot(nx-o.x,nz-o.z)<o.r+0.65){blocked=true;break}if(!blocked){player.x=nx;player.z=nz}
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
 camera.position.set(player.x,groundY(player.x,player.z)+1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
-let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);shield.position.lerp(blockHeld?shieldRaisedPos:shieldRestPos,Math.min(1,dt*13));shield.rotation.z+=((blockHeld?-.10:.18)-shield.rotation.z)*Math.min(1,dt*12);shield.rotation.y+=((blockHeld?-.08:.24)-shield.rotation.y)*Math.min(1,dt*12);const swingProgress=(clock.elapsedTime-swordSwingAt)/.88;if(swingProgress>=0&&swingProgress<1&&!blockHeld){let a=swordAttack[0],b=swordAttack[1];for(let k=1;k<swordAttack.length;k++){if(swingProgress<=swordAttack[k].t){a=swordAttack[k-1];b=swordAttack[k];break}}const raw=Math.max(0,Math.min(1,(swingProgress-a.t)/(b.t-a.t)));const eased=(a.t===.22&&b.t===.48)?1-Math.pow(1-raw,3):raw*raw*(3-2*raw);const v=k=>a[k]+(b[k]-a[k])*eased;sword.position.set(.72,-.885,-.92);sword.rotation.set(v('rx'),v('ry'),v('rz'))}else{sword.position.set(.72,-.885,-.92);sword.rotation.set(swordRest.rx,swordRest.ry,swordRest.rz)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
+let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);shield.position.lerp(blockHeld?shieldRaisedPos:shieldRestPos,Math.min(1,dt*13));shield.rotation.z+=((blockHeld?-.10:.18)-shield.rotation.z)*Math.min(1,dt*12);shield.rotation.y+=((blockHeld?-.08:.24)-shield.rotation.y)*Math.min(1,dt*12);const swingProgress=(clock.elapsedTime-swordSwingAt)/.88;
+if(enemyAlive&&!enemyHitResolved&&swingProgress>.40&&swingProgress<.76){
+ const ex=enemy.position.x-player.x,ez=enemy.position.z-player.z,ed=Math.hypot(ex,ez);
+ const fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);
+ if(ed<3.6&&(fx*ex+fz*ez)/Math.max(ed,.001)>.25){
+  enemyHitResolved=true;enemyHealth--;
+  enemy.scale.setScalar(.88);setTimeout(()=>{if(enemyAlive)enemy.scale.setScalar(1)},120);
+  if(enemyHealth<=0){enemyAlive=false;enemy.visible=false;say('Der Dämmerwolf fällt. Der Wald wird wieder still.')}
+  else say('Treffer! Der Dämmerwolf knurrt und taumelt zurück.');
+ }
+}if(swingProgress>=0&&swingProgress<1&&!blockHeld){let a=swordAttack[0],b=swordAttack[1];for(let k=1;k<swordAttack.length;k++){if(swingProgress<=swordAttack[k].t){a=swordAttack[k-1];b=swordAttack[k];break}}const raw=Math.max(0,Math.min(1,(swingProgress-a.t)/(b.t-a.t)));const eased=(a.t===.22&&b.t===.48)?1-Math.pow(1-raw,3):raw*raw*(3-2*raw);const v=k=>a[k]+(b[k]-a[k])*eased;sword.position.set(.72,-.885,-.92);sword.rotation.set(v('rx'),v('ry'),v('rz'))}else{sword.position.set(.72,-.885,-.92);sword.rotation.set(swordRest.rx,swordRest.ry,swordRest.rz)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
