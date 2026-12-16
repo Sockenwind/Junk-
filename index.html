@@ -9,7 +9,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 #hud{position:fixed;inset:0;pointer-events:none}
 .panel{background:linear-gradient(135deg,rgba(35,47,39,.91),rgba(66,48,34,.86));border:1px solid rgba(202,167,105,.72);box-shadow:0 3px 12px #1118;padding:10px 13px;border-radius:2px;text-shadow:1px 2px 3px #000}
 #title{position:absolute;top:12px;left:12px;font-size:18px;letter-spacing:1px}
-#objective{position:absolute;top:54px;left:12px;font:13px Arial,sans-serif;max-width:230px;line-height:1.4}
 #status{position:absolute;right:12px;top:12px;text-align:right;font:12px Arial,sans-serif;line-height:1.5}
 #hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font:12px Arial,sans-serif;text-align:center;max-width:90%;white-space:normal}
 #message{position:absolute;top:25%;left:50%;transform:translateX(-50%);font-size:18px;text-align:center;max-width:80%;opacity:0;transition:opacity .4s}
@@ -18,19 +17,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 #stick{position:absolute;left:38px;top:38px;width:40px;height:40px;border-radius:50%;background:#e8d7a888;border:1px solid #fff9}
 #look{position:fixed;right:0;bottom:0;width:48%;height:48%;pointer-events:auto;touch-action:none}
 #interact{position:fixed;right:22px;bottom:34px;width:62px;height:62px;border-radius:50%;border:1px solid #e8d7a8;background:#3a3326cc;color:#f7e9c5;font-size:12px;display:none;pointer-events:auto}
-@media(pointer:coarse){#mobile{display:block}#interact{display:block}#hint{bottom:155px;font-size:11px}}
+#attack{position:fixed;right:22px;bottom:108px;width:62px;height:62px;border-radius:50%;border:1px solid #d6bd82;background:#493c2dcc;color:#f7e9c5;font-size:10px;display:none;pointer-events:auto;touch-action:manipulation}
+@media(pointer:coarse){#mobile{display:block}#interact,#attack{display:block}#hint{bottom:155px;font-size:11px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud">
  <div id="title" class="panel">DIE VERGESSENEN LANDE</div>
- <div id="objective" class="panel">Erkundung I · Das Siegel des Wachtturms<br>Finde die drei Runensteine. (0/3)</div>
  <div id="status" class="panel">TAG 03 · 08:42<br>REGION: DÄMMERWALD</div>
  <div id="cross">+</div><div id="message" class="panel"></div>
- <div id="hint" class="panel">WASD bewegen · Maus umsehen · Leertaste springen · E interagieren · Klicke ins Bild für Maussteuerung</div>
+ <div id="hint" class="panel">WASD bewegen · Maus umsehen · Leertaste springen · Linksklick / F Schwert schwingen · E interagieren</div>
 </div>
-<div id="mobile"><div id="stick"></div></div><div id="look"></div><button id="interact">E<br>INTERAGIEREN</button>
+<div id="mobile"><div id="stick"></div></div><div id="look"></div><button id="attack">SCHWERT</button><button id="interact">E<br>INTERAGIEREN</button>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -67,6 +66,26 @@ for(let i=0;i<9;i++){
 }
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'low-power'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.7)); renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
+const sword=new THREE.Group();
+sword.position.set(.48,-.43,-.92);
+sword.rotation.set(.12,-.28,-.18);
+camera.add(sword);
+const bladeShape=new THREE.Shape();
+bladeShape.moveTo(-.105,-.02);bladeShape.lineTo(-.09,.62);bladeShape.lineTo(0,.91);bladeShape.lineTo(.09,.62);bladeShape.lineTo(.105,-.02);bladeShape.closePath();
+const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.012,bevelThickness:.012}),new THREE.MeshStandardMaterial({color:0xc4c9c0,metalness:.78,roughness:.27}));
+blade.position.z=-.018;blade.castShadow=true;sword.add(blade);
+const fuller=new THREE.Mesh(new THREE.BoxGeometry(.018,.58,.008),new THREE.MeshBasicMaterial({color:0x788b89}));
+fuller.position.set(0,.34,.047);sword.add(fuller);
+const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.075,.09),new THREE.MeshStandardMaterial({color:0x9b7542,metalness:.55,roughness:.42}));
+guard.position.set(0,-.045,0);guard.rotation.z=-.08;sword.add(guard);
+const grip=new THREE.Mesh(new THREE.CylinderGeometry(.047,.055,.34,8),new THREE.MeshStandardMaterial({color:0x493326,roughness:.85}));
+grip.position.set(0,-.235,0);sword.add(grip);
+for(let i=0;i<5;i++){const wrap=new THREE.Mesh(new THREE.TorusGeometry(.049,.009,5,8),new THREE.MeshStandardMaterial({color:0x9a7951,roughness:.8}));wrap.position.set(0,-.12-i*.052,0);wrap.rotation.x=Math.PI/2;sword.add(wrap)}
+const pommel=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshStandardMaterial({color:0xb38a4e,metalness:.55,roughness:.38}));
+pommel.position.set(0,-.43,0);sword.add(pommel);
+let swordSwingAt=-10;
+function swingSword(){if(clock.elapsedTime-swordSwingAt<.48)return;swordSwingAt=clock.elapsedTime}
+
 scene.add(new THREE.HemisphereLight(0xe9dfc2,0x514333,1.45));
 const sun=new THREE.DirectionalLight(0xffd69a,1.75);sun.position.set(-45,75,35);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;sun.shadow.radius=5;sun.shadow.bias=-0.00018;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
@@ -325,48 +344,22 @@ const well=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.5,12),stone);well
 for(let i=0;i<(isMobile?14:28);i++){let x=(rand()-.5)*120,z=(rand()-.5)*120;if(Math.abs(x)<8&&Math.abs(z)<12)continue;let m=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,5),mat(i%3?0x718c83:0x8b7b9f,.35));m.position.set(x,.45,z);m.rotation.z=(rand()-.5)*.4;scene.add(m)}
 block(13,1.4,5,.25,2.8,.25,wood);block(14,2.3,5,2.8,.65,.25,wood);
 const signText=document.createElement('canvas');signText.width=256;signText.height=64;const ctx=signText.getContext('2d');ctx.fillStyle='#e6d3a7';ctx.font='bold 27px Georgia';ctx.fillText('WACHTTURM →',8,42);const tex=new THREE.CanvasTexture(signText);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.6),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));sign.position.set(14,2.3,4.84);scene.add(sign);
-// Drei Runensteine für die erste Erkundungsquest
-const runeData=[
- {x:-13,z:2,label:'Rune des Waldes',color:0x79a88b},
- {x:18,z:-28,label:'Rune des Nebels',color:0x83a6bd},
- {x:55,z:-22,label:'Rune der Glut',color:0xc58b62}
-];
-const runes=[];
-for(const data of runeData){
- const group=new THREE.Group();group.position.set(data.x,groundY(data.x,data.z),data.z);
- const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.85,1.05,.55,8),stone);pedestal.position.y=.28;pedestal.castShadow=true;group.add(pedestal);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.57,.07,8,24),new THREE.MeshStandardMaterial({color:data.color,metalness:.35,roughness:.35,emissive:data.color,emissiveIntensity:.35}));ring.rotation.x=Math.PI/2;ring.position.y=.62;group.add(ring);
- const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.48,0),new THREE.MeshStandardMaterial({color:data.color,metalness:.25,roughness:.2,emissive:data.color,emissiveIntensity:.7}));gem.position.y=1.35;gem.castShadow=true;group.add(gem);
- if(!isMobile){const aura=new THREE.PointLight(data.color,.48,9,2);aura.position.set(0,1.4,0);group.add(aura)}
- scene.add(group);runes.push({group,gem,data,collected:false,baseY:1.35});
-}
 const player={x:0,z:24,y:0,vy:0,yaw:0,pitch:0};camera.position.set(0,1.7,24);
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
-let locked=false;renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')swingSword()});addEventListener('keyup',e=>keys[e.code]=false);
+let locked=false;renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&!locked)renderer.domElement.requestPointerLock()});
+renderer.domElement.addEventListener('mousedown',e=>{if(e.button===0&&locked)swingSword()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-1.15,Math.min(1.15,player.pitch-e.movementY*.002))}});
 let joy={x:0,y:0},touchLook=null;const pad=document.querySelector('#mobile'),stick=document.querySelector('#stick'),look=document.querySelector('#look');
 pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);moveJoy(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)moveJoy(e)});pad.addEventListener('pointerup',()=>{joy={x:0,y:0};stick.style.transform='translate(0,0)'});
 function moveJoy(e){let r=pad.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.hypot(x,y),k=Math.min(1,48/(d||1));joy={x:x*k/48,y:y*k/48};stick.style.transform=`translate(${joy.x*38}px,${joy.y*38}px)`}
 look.addEventListener('pointerdown',e=>{touchLook={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(touchLook){let dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;player.yaw-=dx*.006;player.pitch=Math.max(-1.1,Math.min(1.1,player.pitch-dy*.005));touchLook={x:e.clientX,y:e.clientY}}});look.addEventListener('pointerup',()=>touchLook=null);
-document.querySelector('#interact').onclick=interact;
-let runesCollected=0,sealAwakened=false;
-function updateQuest(){const el=document.querySelector('#objective');
- if(sealAwakened)el.innerHTML='Erkundung I · Abgeschlossen<br>Das Siegel des Wachtturms ist erwacht.';
- else if(runesCollected===3)el.innerHTML='Erkundung I · Das Siegel des Wachtturms<br>Alle drei Runen gefunden. Kehre zum Wachtturm zurück.';
- else el.innerHTML='Erkundung I · Das Siegel des Wachtturms<br>Finde die drei Runensteine. ('+runesCollected+'/3)';
-}
+document.querySelector('#interact').onclick=interact;document.querySelector('#attack').onclick=swingSword;
 function say(t){let el=document.querySelector('#message');el.textContent=t;el.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>el.style.opacity=0,3600)}
 function interact(){
- let nearest=null,nearestD=Infinity;
- for(const rune of runes){if(rune.collected)continue;const d=Math.hypot(player.x-rune.data.x,player.z-rune.data.z);if(d<nearestD){nearest=rune;nearestD=d}}
- if(nearest&&nearestD<4.2){nearest.collected=true;runesCollected++;nearest.group.visible=false;say(nearest.data.label+' geborgen. ('+runesCollected+'/3)');updateQuest();return}
- let d=Math.hypot(player.x-35,player.z+54);
- if(d<11){if(runesCollected<3)say('Das Siegel ist verschlossen. Es fehlen noch '+(3-runesCollected)+' Runensteine.');
- else if(!sealAwakened){sealAwakened=true;say('Die drei Runen leuchten auf. Das Siegel erwacht – ein uralter Weg öffnet sich!');updateQuest()}
- else say('Das Siegel des Wachtturms strahlt in warmem Licht.')}
- else if(Math.hypot(player.x+22,player.z-13)<8)say('Eine verlassene Hütte. Auf dem Tisch liegt Staub, sonst nichts.');
+ if(Math.hypot(player.x+22,player.z-13)<8)say('Eine verlassene Hütte. Auf dem Tisch liegt Staub, sonst nichts.');
  else if(Math.hypot(player.x-4,player.z-9)<6)say('Der Brunnen ist trocken. Am Grund liegt etwas Metallisches.');
- else say('Hier gibt es nichts zu entdecken.')
+ else if(Math.hypot(player.x-35,player.z+54)<11)say('Der alte Wachtturm steht still im Abendlicht.');
+ else say('Hier gibt es nichts zu entdecken.');
 }
 const clock=new THREE.Clock();
 function update(dt){let f=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+joy.y;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
@@ -376,7 +369,7 @@ let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Ma
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
 camera.position.set(player.x,groundY(player.x,player.z)+1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
-let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);for(const rune of runes){if(!rune.collected){rune.gem.rotation.y+=dt*.8;rune.gem.position.y=rune.baseY+Math.sin(clock.elapsedTime*2.1+rune.data.x)*.12}}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
+let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);const swingProgress=(clock.elapsedTime-swordSwingAt)/.42;if(swingProgress>=0&&swingProgress<1){const arc=Math.sin(swingProgress*Math.PI);sword.rotation.set(.12+arc*.72,-.28+arc*.18,-.18-arc*1.35);sword.position.set(.48+arc*.08,-.43-arc*.12,-.92+arc*.12)}else{sword.rotation.set(.12,-.28,-.18);sword.position.set(.48,-.43,-.92)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
