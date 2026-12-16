@@ -18,6 +18,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
 #look{position:fixed;right:0;bottom:0;width:48%;height:48%;pointer-events:auto;touch-action:none}
 #interact{position:fixed;right:22px;bottom:34px;width:62px;height:62px;border-radius:50%;border:1px solid #e8d7a8;background:#3a3326cc;color:#f7e9c5;font-size:12px;display:none;pointer-events:auto}
 #attack{position:fixed;right:22px;bottom:108px;width:62px;height:62px;border-radius:50%;border:1px solid #d6bd82;background:#493c2dcc;color:#f7e9c5;font-size:10px;display:none;pointer-events:auto;touch-action:manipulation}
+#block{position:fixed;right:96px;bottom:34px;width:62px;height:62px;border-radius:50%;border:1px solid #9caeaa;background:#263a3dcc;color:#e5eee8;font-size:11px;display:none;pointer-events:auto;touch-action:none}
+@media(pointer:coarse){#block{display:block}}
 @media(pointer:coarse){#mobile{display:block}#interact,#attack{display:block}#hint{bottom:155px;font-size:11px}}
 </style>
 </head>
@@ -27,9 +29,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1e2926;fon
  <div id="title" class="panel">DIE VERGESSENEN LANDE</div>
  <div id="status" class="panel">TAG 03 · 08:42<br>REGION: DÄMMERWALD</div>
  <div id="cross">+</div><div id="message" class="panel"></div>
- <div id="hint" class="panel">WASD bewegen · Maus umsehen · Leertaste springen · Linksklick / F Schwert schwingen · E interagieren</div>
+ <div id="hint" class="panel">WASD bewegen · Maus umsehen · Leertaste springen · Linksklick / F Angriff · Rechtsklick / Q blocken · E interagieren</div>
 </div>
-<div id="mobile"><div id="stick"></div></div><div id="look"></div><button id="attack">SCHWERT</button><button id="interact">E<br>INTERAGIEREN</button>
+<div id="mobile"><div id="stick"></div></div><div id="look"></div><button id="attack">SCHWERT</button><button id="block">BLOCK</button><button id="interact">E<br>INTERAGIEREN</button>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -104,11 +106,12 @@ swordSleeveSeam.position.set(.105,-.405,.105);swordSleeveSeam.rotation.set(Math.
 swordArm.position.set(.72,-.65,-.92);
 swordArm.rotation.set(.12,-.28,-.18);
 camera.add(swordArm);
-sword.position.set(.72,-.65,-.92);
+// The sword root stays at the palm; all attack rotation happens around this fixed grip point.
+sword.position.set(.72,-.885,-.92);
 sword.rotation.set(.12,-.28,-.18);
 camera.add(sword);
 const swordGripPivot=new THREE.Group();
-swordGripPivot.position.set(0,-.235,0);
+swordGripPivot.position.set(0,0,0);
 sword.add(swordGripPivot);
 // Klinge: schlanke, beidseitig geschliffene Form mit klarer Spitze.
 const bladeShape=new THREE.Shape();
@@ -153,6 +156,23 @@ const pommel=new THREE.Mesh(new THREE.SphereGeometry(.071,10,8),new THREE.MeshSt
 pommel.scale.set(1,1.12,.92);pommel.position.set(0,.235-.235,0);swordGripPivot.add(pommel);
 const pommelCap=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),new THREE.MeshStandardMaterial({color:0xd0b477,metalness:.78,roughness:.26}));
 pommelCap.position.set(0,.235-.235,.064);swordGripPivot.add(pommelCap);
+// Heater shield on the left side, raised while the player holds block.
+const shield=new THREE.Group();
+const shieldShape=new THREE.Shape();
+shieldShape.moveTo(-.34,.34);shieldShape.lineTo(.34,.34);shieldShape.lineTo(.36,.08);
+shieldShape.quadraticCurveTo(.34,-.20,0,-.56);shieldShape.quadraticCurveTo(-.34,-.20,-.36,.08);shieldShape.closePath();
+const shieldBody=new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape,{depth:.085,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.025,bevelThickness:.018}),new THREE.MeshStandardMaterial({color:0x594638,roughness:.88}));
+shieldBody.castShadow=true;shield.add(shieldBody);
+const shieldRimPts=[new THREE.Vector3(-.34,.34,.105),new THREE.Vector3(.34,.34,.105),new THREE.Vector3(.36,.08,.105),new THREE.Vector3(.28,-.20,.105),new THREE.Vector3(0,-.56,.105),new THREE.Vector3(-.28,-.20,.105),new THREE.Vector3(-.36,.08,.105)];
+shield.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shieldRimPts),new THREE.LineBasicMaterial({color:0xb18a50})));
+const shieldBoss=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),new THREE.MeshStandardMaterial({color:0x9b865e,metalness:.62,roughness:.38}));
+shieldBoss.scale.set(1,1,.42);shieldBoss.position.set(0,.02,.125);shield.add(shieldBoss);
+const shieldBand=new THREE.Mesh(new THREE.BoxGeometry(.045,.59,.025),new THREE.MeshStandardMaterial({color:0x8c7047,metalness:.38,roughness:.62}));
+shieldBand.position.set(0,-.08,.11);shield.add(shieldBand);
+const shieldRestPos=new THREE.Vector3(-.82,-.68,-1.12),shieldRaisedPos=new THREE.Vector3(-.54,-.10,-.92);
+shield.position.copy(shieldRestPos);shield.rotation.set(.10,.24,.18);camera.add(shield);
+let blockHeld=false;function setBlock(v){blockHeld=v}
+
 let swordSwingAt=-10;
 const swordRest={x:.72,y:-.65,z:-.92,rx:.12,ry:-.28,rz:-.18};
 const swordAttack=[
@@ -427,15 +447,15 @@ for(let i=0;i<(isMobile?14:28);i++){let x=(rand()-.5)*120,z=(rand()-.5)*120;if(M
 block(13,1.4,5,.25,2.8,.25,wood);block(14,2.3,5,2.8,.65,.25,wood);
 const signText=document.createElement('canvas');signText.width=256;signText.height=64;const ctx=signText.getContext('2d');ctx.fillStyle='#e6d3a7';ctx.font='bold 27px Georgia';ctx.fillText('WACHTTURM →',8,42);const tex=new THREE.CanvasTexture(signText);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.6),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));sign.position.set(14,2.3,4.84);scene.add(sign);
 const player={x:0,z:24,y:0,vy:0,yaw:0,pitch:0};camera.position.set(0,1.7,24);
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')swingSword()});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')swingSword();if(e.code==='KeyQ')setBlock(true)});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')setBlock(false)});
 let locked=false;renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&!locked)renderer.domElement.requestPointerLock()});
-document.addEventListener('mousedown',e=>{if(e.button===0)swingSword()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousedown',e=>{if(e.button===0)swingSword();if(e.button===2){e.preventDefault();setBlock(true)}});document.addEventListener('mouseup',e=>{if(e.button===2)setBlock(false)});document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-1.15,Math.min(1.15,player.pitch-e.movementY*.002))}});
 let joy={x:0,y:0},touchLook=null;const pad=document.querySelector('#mobile'),stick=document.querySelector('#stick'),look=document.querySelector('#look');
 pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);moveJoy(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)moveJoy(e)});pad.addEventListener('pointerup',()=>{joy={x:0,y:0};stick.style.transform='translate(0,0)'});
 function moveJoy(e){let r=pad.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.hypot(x,y),k=Math.min(1,48/(d||1));joy={x:x*k/48,y:y*k/48};stick.style.transform=`translate(${joy.x*38}px,${joy.y*38}px)`}
 look.addEventListener('pointerdown',e=>{touchLook={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(touchLook){let dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;player.yaw-=dx*.006;player.pitch=Math.max(-1.1,Math.min(1.1,player.pitch-dy*.005));touchLook={x:e.clientX,y:e.clientY}}});look.addEventListener('pointerup',()=>touchLook=null);
-document.querySelector('#interact').onclick=interact;document.querySelector('#attack').onclick=swingSword;
+document.querySelector('#interact').onclick=interact;document.querySelector('#attack').onclick=swingSword;const blockButton=document.querySelector('#block');blockButton.addEventListener('pointerdown',e=>{e.preventDefault();blockButton.setPointerCapture(e.pointerId);setBlock(true)});blockButton.addEventListener('pointerup',()=>setBlock(false));blockButton.addEventListener('pointercancel',()=>setBlock(false));
 function say(t){let el=document.querySelector('#message');el.textContent=t;el.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>el.style.opacity=0,3600)}
 function interact(){
  if(Math.hypot(player.x+22,player.z-13)<8)say('Eine verlassene Hütte. Auf dem Tisch liegt Staub, sonst nichts.');
@@ -451,7 +471,7 @@ let nx=player.x+dx,nz=player.z+dz;let blocked=false;for(let o of obstacles)if(Ma
 if((keys.Space)&&player.y<=.001)player.vy=7.5;player.vy-=19*dt;player.y=Math.max(0,player.y+player.vy*dt);if(player.y===0)player.vy=0;
 camera.position.set(player.x,groundY(player.x,player.z)+1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 }
-let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);const swingProgress=(clock.elapsedTime-swordSwingAt)/.88;if(swingProgress>=0&&swingProgress<1){let a=swordAttack[0],b=swordAttack[1];for(let k=1;k<swordAttack.length;k++){if(swingProgress<=swordAttack[k].t){a=swordAttack[k-1];b=swordAttack[k];break}}const raw=Math.max(0,Math.min(1,(swingProgress-a.t)/(b.t-a.t)));const eased=(a.t===.22&&b.t===.48)?1-Math.pow(1-raw,3):raw*raw*(3-2*raw);const v=k=>a[k]+(b[k]-a[k])*eased;const rx=v('rx'),ry=v('ry'),rz=v('rz');const grip=new THREE.Vector3(0,-.235,0).applyEuler(new THREE.Euler(rx,ry,rz));sword.position.set(swordRest.x-grip.x,swordRest.y-grip.y,swordRest.z-grip.z);sword.rotation.set(rx,ry,rz)}else{sword.position.set(swordRest.x,swordRest.y,swordRest.z);sword.rotation.set(swordRest.rx,swordRest.ry,swordRest.rz)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
+let renderBudget=0; function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);shield.position.lerp(blockHeld?shieldRaisedPos:shieldRestPos,Math.min(1,dt*13));shield.rotation.z+=((blockHeld?-.10:.18)-shield.rotation.z)*Math.min(1,dt*12);shield.rotation.y+=((blockHeld?-.08:.24)-shield.rotation.y)*Math.min(1,dt*12);const swingProgress=(clock.elapsedTime-swordSwingAt)/.88;if(swingProgress>=0&&swingProgress<1&&!blockHeld){let a=swordAttack[0],b=swordAttack[1];for(let k=1;k<swordAttack.length;k++){if(swingProgress<=swordAttack[k].t){a=swordAttack[k-1];b=swordAttack[k];break}}const raw=Math.max(0,Math.min(1,(swingProgress-a.t)/(b.t-a.t)));const eased=(a.t===.22&&b.t===.48)?1-Math.pow(1-raw,3):raw*raw*(3-2*raw);const v=k=>a[k]+(b[k]-a[k])*eased;sword.position.set(.72,-.885,-.92);sword.rotation.set(v('rx'),v('ry'),v('rz'))}else{sword.position.set(.72,-.885,-.92);sword.rotation.set(swordRest.rx,swordRest.ry,swordRest.rz)}for(const glint of streamGlints){glint.material.opacity=.16+.18*(.5+.5*Math.sin(clock.elapsedTime*1.7+glint.userData.phase))}renderBudget+=dt;const frameInterval=isMobile?1/30:0;if(!isMobile||renderBudget>=frameInterval){renderer.render(scene,camera);renderBudget=0}}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
