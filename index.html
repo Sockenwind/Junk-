@@ -65,6 +65,7 @@ for(let i=0;i<9;i++){
  cloud.position.set(-150+i*38,43+(i%3)*13,-150-(i%4)*42);cloud.scale.set(48+(i%3)*18,19+(i%2)*8,1);scene.add(cloud);
 }
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);
+scene.add(camera); // Kamera und angehängtes Schwert werden mitgerendert.
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'low-power'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.7)); renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.querySelector('#game').appendChild(renderer.domElement);
 const sword=new THREE.Group();
 sword.position.set(.48,-.43,-.92);
@@ -347,7 +348,7 @@ const signText=document.createElement('canvas');signText.width=256;signText.heig
 const player={x:0,z:24,y:0,vy:0,yaw:0,pitch:0};camera.position.set(0,1.7,24);
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')swingSword()});addEventListener('keyup',e=>keys[e.code]=false);
 let locked=false;renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&!locked)renderer.domElement.requestPointerLock()});
-renderer.domElement.addEventListener('mousedown',e=>{if(e.button===0&&locked)swingSword()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousedown',e=>{if(e.button===0)swingSword()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-1.15,Math.min(1.15,player.pitch-e.movementY*.002))}});
 let joy={x:0,y:0},touchLook=null;const pad=document.querySelector('#mobile'),stick=document.querySelector('#stick'),look=document.querySelector('#look');
 pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);moveJoy(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)moveJoy(e)});pad.addEventListener('pointerup',()=>{joy={x:0,y:0};stick.style.transform='translate(0,0)'});
